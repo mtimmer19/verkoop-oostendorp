@@ -149,10 +149,10 @@ body.uit .tabs,body.uit .acct,body.uit #sync{display:none}
 .bat{display:inline-block;width:16px;height:9px;border:1.5px solid currentColor;border-radius:2px;position:relative;flex:none;margin-right:6px;vertical-align:-1px}.bat::after{content:"";position:absolute;right:-4px;top:1.5px;width:2px;height:3px;background:currentColor;border-radius:0 1px 1px 0}.bat::before{content:"";position:absolute;inset:1px;right:40%;background:currentColor}
 .accu{display:inline-flex;align-items:center;margin-left:auto;min-height:32px;padding:0 2px;border:0;background:none;font-size:13px;font-weight:700;white-space:nowrap;color:var(--text);cursor:pointer;transition:color .5s var(--ease)}.accu:hover{color:var(--primary)}
 .accu .bat{width:20px;height:11px;border-width:2px;margin-right:7px}.accu.ok .bat{margin-right:2px}.accu .bat::before{right:auto;width:calc((100% - 2px) * var(--lvl,100) / 100)}
-.accu.ok .bat{color:#1a7f4b}.accu.bijna .bat{color:#e0b000}.accu.nu .bat{color:var(--danger)}
+.accu.ok .bat{color:light-dark(#1d1d1b,#fff)}.accu.bijna .bat{color:#e0b000}.accu.nu .bat{color:var(--danger)}
 .knop{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr 40px;gap:8px;align-items:center}.knop>.btn{width:100%}.acts .menu{margin-left:0}
 .alert{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:var(--background);border:1px solid var(--border);border-left:5px solid var(--danger);border-radius:var(--radius-sm);padding:14px 18px;margin:-5px 0 25px;color:var(--text);transition:border-color .5s var(--ease)}.alert:hover{border-color:var(--danger)}.alert>span:last-child{display:flex;flex-direction:column;gap:2px}.alert .bat{color:var(--danger);width:22px;height:12px}.alert .bat::before{display:none}
-.accuinfo{margin:0;padding:12px 14px;border-left:5px solid #1a7f4b;background:var(--background-accent);border-radius:var(--radius-sm)}.accuinfo.bijna{border-left-color:#e0b000}.accuinfo.nu{border-left-color:var(--danger)}
+.accuinfo{margin:0;padding:12px 14px;border-left:5px solid var(--text);background:var(--background-accent);border-radius:var(--radius-sm)}.accuinfo.bijna{border-left-color:#e0b000}.accuinfo.nu{border-left-color:var(--danger)}
 .top{padding-top:max(18px,env(safe-area-inset-top))}
 </style>
 </head>
