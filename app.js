@@ -57,9 +57,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && me
 
 /* ---------- views ---------- */
 function vVoorraad() {
-  const q = S.q.toLowerCase();
+  const q = S.q.toLowerCase().replace(/[-‐–]/g, '').trim();
   let L = S.f === 'verborgen' ? S.cars.filter(c => c.verborgen) : S.cars.filter(c => !c.verborgen).filter(c => S.f === 'alle' ? c.online !== false : S.f === 'online' ? c.bron === 'advertentie' && c.online !== false : S.f === 'hand' ? c.bron !== 'advertentie' : c.online === false);
-  if (q) L = L.filter(c => [c.merk, c.model, c.uitvoering, c.kenteken, c.kleur, c.jaar].join(' ').toLowerCase().includes(q));
+  if (q) L = L.filter(c => [c.merk, c.model, c.uitvoering, c.kenteken, c.kleur, c.jaar].join(' ').toLowerCase().replace(/[-‐–]/g, '').includes(q));
   L.sort((a, b) => cName(a).localeCompare(cName(b)) || (a.km || 0) - (b.km || 0));
   const F = [['alle', 'In voorraad'], ['online', 'Online'], ['hand', 'Handmatig'], ['off', 'Offline / verkocht'], ['verborgen', 'Verwijderd']];
   return `<div class="bar"><h2>Voorraad</h2>
