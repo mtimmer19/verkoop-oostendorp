@@ -95,7 +95,7 @@ function pJob(j) {
   <button class="ck" data-a="tick" data-c="poets" data-id="${esc(j.id)}" aria-label="Klaar">${j.status === 'klaar' ? '✓' : ''}</button>
   <div><div class="jt">${esc(jobCar(j))}${plate(carById(j.car_id)?.kenteken, 'sm')}</div><div class="js"><span class="tag">${esc(j.doel || 'Poetsen')}</span> ${esc(j.tekst || '')}</div></div>
   <div class="seg">${PST.slice(0, 2).map(([k, t]) => `<button data-a="st" data-c="poets" data-s="${k}" data-id="${esc(j.id)}" aria-pressed="${j.status === k}">${t}</button>`).join('')}</div>
-  <div class="jx">${j.datum ? `<span class="js${late ? ' late' : ''}">Klaar vóór ${esc(dfmt(j.datum))}</span>` : ''}<span class="js">${who(j.door)}</span><button class="btn s g more" data-a="editpoets" data-id="${esc(j.id)}" aria-label="Bewerken" title="Bewerken">⋯</button></div></div>`;
+  <div class="jx">${j.datum ? `<span class="js${late ? ' late' : ''}">Klaar vóór ${esc(dfmt(j.datum))}</span>` : ''}<span class="js">${who(j.door)}</span><details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="editpoets" data-id="${esc(j.id)}">Bewerken</button><button class="rm" data-a="delitem" data-t="poets" data-id="${esc(j.id)}">Verwijderen</button></div></details></div></div>`;
 }
 function vDeuk() {
   const open = S.deuk.filter(j => j.status !== 'klaar'), done = S.deuk.filter(j => j.status === 'klaar');
@@ -109,7 +109,7 @@ function vDeuk() {
   </section><aside><div class="grp"><h3>Restylers</h3></div><div class="list">
   ${S.restylers.map(r => { const n = open.filter(j => j.rest_id === r.id && j.status === 'bij').length; return `<div class="rs"><div class="row"><strong>${esc(r.naam)}</strong>${n ? `<span class="tag r">${n} auto${n > 1 ? '’s' : ''}</span>` : ''}</div>
   ${r.wat ? `<span class="js">${esc(r.wat)}</span>` : ''}${r.plaats ? `<span class="js">${esc(r.plaats)}</span>` : ''}${r.tel ? `<span class="js">Tel. <a href="tel:${esc(r.tel.replace(/[^\d+]/g, ''))}">${esc(r.tel)}</a></span>` : ''}${r.notitie ? `<span class="note">${esc(r.notitie)}</span>` : ''}
-  <div><button class="btn s g more" data-a="editrest" data-id="${esc(r.id)}" aria-label="Bewerken" title="Bewerken">⋯</button></div></div>` }).join('') || '<div class="empty">Nog geen restylers.</div>'}
+  <div><details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="editrest" data-id="${esc(r.id)}">Bewerken</button><button class="rm" data-a="delitem" data-t="restylers" data-id="${esc(r.id)}">Verwijderen</button></div></details></div></div>` }).join('') || '<div class="empty">Nog geen restylers.</div>'}
   <button class="btn g" data-a="newrest">Restyler toevoegen</button></div></aside></div>`;
 }
 function dJob(j) {
@@ -118,7 +118,7 @@ function dJob(j) {
   <button class="ck" data-a="tick" data-c="deuk" data-id="${esc(j.id)}" aria-label="Klaar">${j.status === 'klaar' ? '✓' : ''}</button>
   <div><div class="jt">${esc(jobCar(j))}${plate(carById(j.car_id)?.kenteken, 'sm')}</div><div class="js">${esc(j.schade || '')}${r ? ` · <strong>${esc(r.naam)}</strong>` : ''}</div></div>
   <div class="seg">${DST.slice(0, 2).map(([k, t]) => `<button data-a="st" data-c="deuk" data-s="${k}" data-id="${esc(j.id)}" aria-pressed="${j.status === k}">${t}</button>`).join('')}</div>
-  <div class="jx">${j.datum ? `<span class="js">Terug verwacht ${esc(dfmt(j.datum))}</span>` : ''}<span class="js">${who(j.door)}</span><button class="btn s g more" data-a="editdeuk" data-id="${esc(j.id)}" aria-label="Bewerken" title="Bewerken">⋯</button></div></div>`;
+  <div class="jx">${j.datum ? `<span class="js">Terug verwacht ${esc(dfmt(j.datum))}</span>` : ''}<span class="js">${who(j.door)}</span><details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="editdeuk" data-id="${esc(j.id)}">Bewerken</button><button class="rm" data-a="delitem" data-t="deuk" data-id="${esc(j.id)}">Verwijderen</button></div></details></div></div>`;
 }
 
 function render() {
@@ -215,7 +215,7 @@ function teamForm() {
 }
 
 /* ---------- events ---------- */
-document.addEventListener('click', e => { document.querySelectorAll('details.menu[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.mn')) d.open = false }) });
+document.addEventListener('click', e => { document.querySelectorAll('details.menu[open]').forEach(d => { if (!d.contains(e.target) || (e.target.closest('.mn') && !(e.target.closest('[data-a=delitem]') && !e.target.closest('[data-a=delitem]').dataset.sure))) d.open = false }) });
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-a],[data-f]'); if (!b) return;
   if (b.dataset.f) { S.f = b.dataset.f; return render() }
@@ -234,6 +234,7 @@ document.addEventListener('click', async e => {
   else if (a === 'install') install();
   else if (a === 'tick') { const j = coll.find(x => x.id === id); if (j) { j.status = j.status === 'klaar' ? (col === 'poets' ? 'wacht' : 'wegbrengen') : 'klaar'; render(); w(upd(col, id, { status: j.status })) } }
   else if (a === 'st') { const j = coll.find(x => x.id === id); if (j && j.status !== b.dataset.s) { j.status = b.dataset.s; render(); w(upd(col, id, { status: j.status })) } }
+  else if (a === 'delitem') { if (b.dataset.sure) { const t = b.dataset.t; if (await w(del(t, id), 'Verwijderd')) { await load(t); render() } } else { b.dataset.sure = 1; b.textContent = 'Zeker weten? Klik nogmaals' } }
   else if (a === 'clean') { if (b.dataset.sure) { const ok = await w(sb.from(col).delete().eq('status', 'klaar'), 'Opgeruimd'); if (ok) { await load(col); render() } } else { b.dataset.sure = 1; b.textContent = 'Klik nogmaals om te verwijderen' } }
 });
 document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; render() } });
