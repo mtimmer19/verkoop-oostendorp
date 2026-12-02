@@ -137,7 +137,7 @@ function render() {
 /* ---------- formulieren ---------- */
 const dlg = $('#dlg'), frm = $('#frm'); let cur = null;
 function modal(html, save, delFn, saveTxt = 'Opslaan') {
-  frm.innerHTML = html + `<div class="ft">${delFn ? '<button type="button" class="btn del" id="fdel">Verwijderen</button>' : ''}<button type="button" class="btn g" id="fcan">Annuleren</button>${save ? `<button class="btn">${saveTxt}</button>` : ''}</div>`;
+  frm.innerHTML = html + `<div class="ft">${delFn ? '<button type="button" class="btn del" id="fdel">Verwijderen</button>' : ''}<button type="button" class="btn g x" id="fcan">Annuleren</button>${save ? `<button class="btn">${saveTxt}</button>` : ''}</div>`;
   cur = { save }; $('#fcan').onclick = () => dlg.close();
   if (delFn) $('#fdel').onclick = () => { const b = $('#fdel'); if (b.dataset.sure) { dlg.close(); delFn() } else { b.dataset.sure = 1; b.textContent = 'Zeker weten?' } };
   dlg.showModal ? dlg.showModal() : dlg.setAttribute('open', '');
