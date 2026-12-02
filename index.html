@@ -147,9 +147,9 @@ body.uit .tabs,body.uit .acct,body.uit #sync{display:none}
 .rs a{color:var(--primary)}
 /* Accu laden */
 .bat{display:inline-block;width:16px;height:9px;border:1.5px solid currentColor;border-radius:2px;position:relative;flex:none;margin-right:6px;vertical-align:-1px}.bat::after{content:"";position:absolute;right:-4px;top:1.5px;width:2px;height:3px;background:currentColor;border-radius:0 1px 1px 0}.bat::before{content:"";position:absolute;inset:1px;right:40%;background:currentColor}
-.tag.accu{display:inline-flex;align-items:center;cursor:pointer;color:var(--text-muted);background:var(--background);min-height:28px;transition:border-color .5s var(--ease),color .5s var(--ease)}.tag.accu:hover{border-color:var(--primary);color:var(--primary)}
-.tag.accu.bijna{border-color:var(--warning);color:var(--text)}.tag.accu.bijna .bat::before{right:70%}
-.tag.accu.nu{background:var(--danger);border-color:var(--danger);color:#fff}.tag.accu.nu .bat::before{display:none}
+.accu{display:inline-flex;align-items:center;gap:0;min-height:28px;padding:0 8px;border-radius:var(--radius-sm);border:0;font-size:12px;font-weight:700;letter-spacing:.03em;white-space:nowrap;color:#fff;cursor:pointer;transition:box-shadow .3s var(--ease)}.accu:hover{box-shadow:var(--ring-focus)}
+.accu.ok{background:var(--success)}.accu.bijna{background:var(--warning);color:#000}.accu.bijna .bat::before{right:70%}.accu.nu{background:var(--danger)}.accu.nu .bat::before{display:none}
+.knop{display:flex;gap:8px;align-items:center;margin-left:auto}.acts .menu{margin-left:0}
 .alert{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:var(--background);border:1px solid var(--border);border-left:5px solid var(--danger);border-radius:var(--radius-sm);padding:14px 18px;margin:-5px 0 25px;color:var(--text);transition:border-color .5s var(--ease)}.alert:hover{border-color:var(--danger)}.alert>span:last-child{display:flex;flex-direction:column;gap:2px}.alert .bat{color:var(--danger);width:22px;height:12px}.alert .bat::before{display:none}
 .accuinfo{margin:0;padding:12px 14px;border-left:5px solid var(--success);background:var(--background-accent);border-radius:var(--radius-sm)}.accuinfo.bijna{border-left-color:var(--warning)}.accuinfo.nu{border-left-color:var(--danger)}
 .top{padding-top:max(18px,env(safe-area-inset-top))}
