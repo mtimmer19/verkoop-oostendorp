@@ -121,7 +121,7 @@ function pJob(j) {
 }
 function vDeuk() {
   const open = [...S.deuk].sort((a, b) => (a.datum || '9').localeCompare(b.datum || '9') || String(a.gemaakt).localeCompare(String(b.gemaakt)));
-  return `<div class="bar"><h2>Restyler</h2><button class="btn" data-a="deuk">Auto naar restyler</button></div>
+  return `<div class="bar"><h2>Restyler</h2><button class="btn" data-a="deuk">Auto naar restyler</button>${open.length ? `<button class="btn g bin" data-a="deukalles">Haal alle auto’s van de lijst</button>` : ''}</div>
   <p class="note" style="margin:-10px 0 20px">Auto’s waar de uitdeuker naar moet kijken. Is hij geweest en is de auto klaar? Tik op <strong>Klaar, van de lijst</strong>.</p>
   ${open.length ? `<div class="list">${open.map(dJob).join('')}</div>` : '<div class="empty">Geen auto’s voor de uitdeuker.</div>'}`;
 }
@@ -276,6 +276,12 @@ document.addEventListener('click', async e => {
   else if (a === 'editdeuk') deukForm(S.deuk.find(j => j.id === id));
   else if (a === 'accu') accuForm(carById(id));
   else if (a === 'accunu') { dlg.open && dlg.close(); const c = carById(id); if (c) { c.accu_geladen = today(); render(); if (await w(upd('cars', id, { accu_geladen: today() }), 'Accu geladen ✓ volgende keer ' + dfmt(dAdd(today(), c.accu_dagen || ACCU)))) { await load('cars'); render() } } }
+  else if (a === 'deukalles') {
+    const n = S.deuk.length; if (!n) return;
+    modal(`<h2>Alle auto’s van de lijst halen?</h2><p class="w" style="margin:0">Weet je zeker dat je <strong>alle ${n} auto${n > 1 ? '’s' : ''}</strong> van de restylerlijst wilt halen? Dit kun je niet ongedaan maken.</p>`, async () => {
+      if (await w(sb.from('deuk').delete().not('id', 'is', null), 'Restylerlijst is leeg')) { await load('deuk'); render() }
+    }, null, 'Ja, alles van de lijst');
+  }
   else if (a === 'newrest') restForm();
   else if (a === 'editrest') restForm(S.restylers.find(r => r.id === id));
   else if (a === 'team') teamForm();
