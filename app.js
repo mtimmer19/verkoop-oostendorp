@@ -337,10 +337,19 @@ function restForm(r) {
   }, r ? () => w(del('restylers', r.id), 'Verwijderd') : null);
   if (r) ['naam', 'plaats', 'tel', 'wat', 'notitie'].forEach(k => fv(k, r[k]));
 }
+const BEHEERDER = 'm.timmer@oostendorpommen.nl';
+const isBeheerder = () => (me || '').toLowerCase() === BEHEERDER;
 function teamForm() {
   const L = [...S.toegang].sort((a, b) => a.email.localeCompare(b.email));
+  const bh = isBeheerder();
+  const rij = t => `<div class="rs row"><span style="flex:1">${esc(t.email)}${t.email.toLowerCase() === me.toLowerCase() ? ' <span class="tag">Jij</span>' : ''}${t.email.toLowerCase() === BEHEERDER ? ' <span class="tag">Beheerder</span>' : ''}</span>${bh && t.email.toLowerCase() !== me.toLowerCase() ? `<button type="button" class="btn s g" data-a="rmlid" data-id="${esc(t.email)}">Verwijderen</button>` : ''}</div>`;
+  if (!bh) {
+    modal(`<h2>Team</h2><p class="note w">Alleen deze e-mailadressen kunnen inloggen. Moet er een collega bij of af? Vraag het aan de beheerder (${esc(BEHEERDER)}).</p>
+  <div class="w list">${L.map(rij).join('')}</div>`, null);
+    return;
+  }
   modal(`<h2>Team</h2><p class="note w">Alleen deze e-mailadressen kunnen inloggen. Een collega toevoegen? Zet zijn e-mailadres erbij en laat hem op dit adres kiezen voor “Account aanmaken”: ${esc(location.origin + location.pathname)}</p>
-  <div class="w list">${L.map(t => `<div class="rs row"><span style="flex:1">${esc(t.email)}${t.email.toLowerCase() === me.toLowerCase() ? ' <span class="tag">Jij</span>' : ''}</span>${t.email.toLowerCase() !== me.toLowerCase() ? `<button type="button" class="btn s g" data-a="rmlid" data-id="${esc(t.email)}">Verwijderen</button>` : ''}</div>`).join('')}</div>
+  <div class="w list">${L.map(rij).join('')}</div>
   <label class="w">Collega toevoegen<input name="email" type="email" placeholder="naam@oostendorpommen.nl" required></label>`, async d => {
     await w(sb.from('toegang').insert({ email: d.email.trim().toLowerCase() }), 'Collega toegevoegd'); await load('toegang');
   }, null, 'Toevoegen');
@@ -373,7 +382,7 @@ document.addEventListener('click', async e => {
   else if (a === 'newrest') restForm();
   else if (a === 'editrest') restForm(S.restylers.find(r => r.id === id));
   else if (a === 'team') teamForm();
-  else if (a === 'rmlid') { if (b.dataset.sure) { dlg.close(); await w(sb.from('toegang').delete().eq('email', id), 'Verwijderd'); await load('toegang') } else { b.dataset.sure = 1; b.textContent = 'Zeker?' } }
+  else if (a === 'rmlid') { if (!isBeheerder()) return; if (b.dataset.sure) { dlg.close(); await w(sb.from('toegang').delete().eq('email', id), 'Verwijderd'); await load('toegang') } else { b.dataset.sure = 1; b.textContent = 'Zeker?' } }
   else if (a === 'logout') { await sb.auth.signOut(); location.reload() }
   else if (a === 'install') install();
   else if (a === 'tick') { const j = coll.find(x => x.id === id); if (j) { j.status = j.status === 'klaar' ? (col === 'poets' ? 'wacht' : 'wegbrengen') : 'klaar'; render(); w(upd(col, id, { status: j.status })) } }
@@ -433,7 +442,7 @@ async function onSession(session) {
   const { data: lid } = await sb.rpc('is_lid');
   if (!lid) {
     document.body.classList.add('uit');
-    $('#main').innerHTML = `<section class="login"><h2>Nog geen toegang</h2><p>Je bent ingelogd als <strong>${esc(me)}</strong>, maar dit adres staat nog niet in het team. Vraag een collega om je toe te voegen via <strong>Team</strong> in de app.</p><button class="btn g" data-a="logout">Uitloggen</button></section>`;
+    $('#main').innerHTML = `<section class="login"><h2>Nog geen toegang</h2><p>Je bent ingelogd als <strong>${esc(me)}</strong>, maar dit adres staat nog niet in het team. Vraag de beheerder (${esc(BEHEERDER)}) om je toe te voegen.</p><button class="btn g" data-a="logout">Uitloggen</button></section>`;
     return;
   }
   document.body.classList.remove('uit');
