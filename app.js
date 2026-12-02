@@ -243,14 +243,13 @@ function deukForm(j, carId) {
   ${carId ? '' : `<label class="w">Of omschrijf (auto staat nog niet in voorraad)<input name="car_label" placeholder="Bijv. inruil Polo wit"></label>`}
   <label class="w">Wat moet er gebeuren?<input name="schade" placeholder="Bijv. deukje linker achterportier, kras bumper" required></label>
   <label class="w">Restyler<select name="rest_id"><option value="">— nog niet bekend —</option>${S.restylers.map(r => `<option value="${esc(r.id)}">${esc(r.naam + (r.plaats ? ' — ' + r.plaats : ''))}</option>`).join('')}</select></label>
-  <label>Status<select name="status">${DST.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
-  <label>Terug verwacht<input type="date" name="datum"></label>`, async d => {
+  <label class="w">Terug verwacht<input type="date" name="datum"></label>`, async d => {
     d.car_label = d.car_label || '';
     if (!d.car_id && !d.car_label.trim()) return toast('Kies een auto of typ een omschrijving');
-    const c = carById(d.car_id), data = { car_id: nul(d.car_id), car_label: c ? cShort(c) : d.car_label.trim(), schade: d.schade.trim(), rest_id: nul(d.rest_id), status: d.status, datum: nul(d.datum) };
+    const c = carById(d.car_id), data = { car_id: nul(d.car_id), car_label: c ? cShort(c) : d.car_label.trim(), schade: d.schade.trim(), rest_id: nul(d.rest_id), status: j ? j.status : 'wegbrengen', datum: nul(d.datum) };
     if (j) await w(upd('deuk', j.id, data), 'Opgeslagen'); else await w(ins('deuk', { ...data, door: me }), 'Op de restylerlijst gezet');
   }, j ? () => w(del('deuk', j.id), 'Verwijderd') : null);
-  initPicker(j?.car_id || carId || ''); if (j) { fv('car_label', j.car_id ? '' : j.car_label); fv('schade', j.schade); fv('rest_id', j.rest_id); fv('status', j.status); fv('datum', j.datum) }
+  initPicker(j?.car_id || carId || ''); if (j) { fv('car_label', j.car_id ? '' : j.car_label); fv('schade', j.schade); fv('rest_id', j.rest_id); fv('datum', j.datum) }
 }
 function restForm(r) {
   modal(`<h2>${r ? 'Restyler bewerken' : 'Restyler toevoegen'}</h2>
