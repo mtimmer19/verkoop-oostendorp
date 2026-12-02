@@ -166,10 +166,30 @@ function modal(html, save, delFn, saveTxt = 'Opslaan') {
 }
 frm.addEventListener('submit', e => { e.preventDefault(); const d = Object.fromEntries(new FormData(frm)); dlg.close(); cur?.save?.(d) });
 const fv = (n, v) => { const el = frm.elements[n]; if (el && v != null) el.value = v };
-const carOpts = sel => {
-  const L = S.cars.filter(c => (c.online !== false && !c.verborgen) || c.id === sel).sort((a, b) => cName(a).localeCompare(cName(b)));
-  return '<option value="">— kies een auto —</option>' + L.map(c => `<option value="${esc(c.id)}">${esc([cShort(c), eur(c.prijs)].filter(Boolean).join(' · '))}</option>`).join('');
-};
+// Zoekbare autokeuze (poetser / restyler): typen om te zoeken, pijltje voor de hele lijst
+const norm = v => String(v ?? '').toLowerCase().replace(/[-‐–\s]/g, '');
+const pickerHtml = () => `<div class="w cp"><div class="lab">Auto</div>
+  <div class="cpbox"><input type="search" class="cpq" placeholder="Zoek merk, model, kenteken, kleur…" autocomplete="off" aria-label="Auto zoeken"><button type="button" class="cpdd" aria-label="Toon alle auto’s"></button></div>
+  <input type="hidden" name="car_id"><div class="cpl" role="listbox" hidden></div></div>`;
+function initPicker(sel) {
+  const box = frm.querySelector('.cp'), q = box.querySelector('.cpq'), hid = box.querySelector('[name=car_id]'), list = box.querySelector('.cpl');
+  const all = S.cars.filter(c => (c.online !== false && !c.verborgen) || c.id === sel).sort((a, b) => cName(a).localeCompare(cName(b)));
+  let hits = [];
+  const pick = c => { hid.value = c ? c.id : ''; q.value = c ? cShort(c) : ''; box.classList.toggle('gekozen', !!c); list.hidden = true };
+  const show = term => {
+    const t = norm(term);
+    hits = t ? all.filter(c => norm([c.merk, c.model, c.uitvoering, c.kenteken, c.kleur, c.jaar].join(' ')).includes(t)) : all;
+    list.innerHTML = hits.length ? hits.map(c => { const f = /^https:\/\//.test(c.foto || '') ? c.foto : ''; return `<button type="button" role="option" data-car="${esc(c.id)}" aria-selected="${c.id === hid.value}">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : '<span class="ph"></span>'}<span class="nm"><strong>${esc(cName(c))}</strong><span class="js">${esc([c.kleur, c.jaar, km(c.km)].filter(Boolean).join(' · '))}</span></span>${plate(c.kenteken, 'sm')}</button>` }).join('') : '<p class="note" style="padding:10px 12px;margin:0">Geen auto gevonden. Typ hieronder een omschrijving.</p>';
+    list.hidden = false;
+  };
+  q.addEventListener('input', () => { hid.value = ''; box.classList.remove('gekozen'); show(q.value) });
+  q.addEventListener('focus', () => { if (!hid.value) show(q.value) });
+  q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (hits.length && !list.hidden) pick(hits[0]) } else if (e.key === 'Escape' && !list.hidden) { e.preventDefault(); e.stopPropagation(); list.hidden = true } });
+  box.querySelector('.cpdd').addEventListener('click', () => { if (list.hidden) { show(hid.value ? '' : q.value); q.focus() } else list.hidden = true });
+  list.addEventListener('click', e => { const b = e.target.closest('[data-car]'); if (b) pick(carById(b.dataset.car)) });
+  frm.addEventListener('click', e => { if (!box.contains(e.target)) list.hidden = true });
+  pick(sel ? carById(sel) : null);
+}
 const num = v => { const d = String(v ?? '').replace(/\D/g, ''); return d ? Number(d) : null };
 
 function carForm(c) {
@@ -203,7 +223,7 @@ function accuForm(c) {
 }
 function poetsForm(j, carId) {
   modal(`<h2>${j ? 'Poetsklus bewerken' : 'Auto naar de poetser'}</h2>
-  <label class="w">Auto<select name="car_id">${carOpts(j?.car_id || carId)}</select></label>
+  ${pickerHtml()}
   ${carId ? '' : `<label class="w">Of omschrijf (auto staat nog niet in voorraad)<input name="car_label" placeholder="Bijv. inruil Golf 7 grijs, 12-ABC-3"></label>`}
   <label>Doel<select name="doel">${DOEL.map(x => `<option>${x}</option>`).join('')}</select></label>
   <label>Klaar vóór<input type="date" name="datum"></label>
@@ -215,11 +235,11 @@ function poetsForm(j, carId) {
     const c = carById(d.car_id), data = { car_id: nul(d.car_id), car_label: c ? cShort(c) : d.car_label.trim(), doel: d.doel, datum: nul(d.datum), tekst: nul(d.tekst.trim()), prio: d.prio || 'normaal', status: d.status };
     if (j) await w(upd('poets', j.id, data), 'Opgeslagen'); else await w(ins('poets', { ...data, door: me }), 'Op de poetslijst gezet');
   }, j ? () => w(del('poets', j.id), 'Verwijderd') : null);
-  fv('car_id', j?.car_id || carId || ''); if (j) { fv('car_label', j.car_id ? '' : j.car_label); fv('doel', j.doel); fv('datum', j.datum); fv('tekst', j.tekst); fv('status', j.status) }
+  initPicker(j?.car_id || carId || ''); if (j) { fv('car_label', j.car_id ? '' : j.car_label); fv('doel', j.doel); fv('datum', j.datum); fv('tekst', j.tekst); fv('status', j.status) }
 }
 function deukForm(j, carId) {
   modal(`<h2>${j ? 'Restylerklus bewerken' : 'Auto naar restyler'}</h2>
-  <label class="w">Auto<select name="car_id">${carOpts(j?.car_id || carId)}</select></label>
+  ${pickerHtml()}
   ${carId ? '' : `<label class="w">Of omschrijf (auto staat nog niet in voorraad)<input name="car_label" placeholder="Bijv. inruil Polo wit"></label>`}
   <label class="w">Wat moet er gebeuren?<input name="schade" placeholder="Bijv. deukje linker achterportier, kras bumper" required></label>
   <label class="w">Restyler<select name="rest_id"><option value="">— nog niet bekend —</option>${S.restylers.map(r => `<option value="${esc(r.id)}">${esc(r.naam + (r.plaats ? ' — ' + r.plaats : ''))}</option>`).join('')}</select></label>
@@ -230,7 +250,7 @@ function deukForm(j, carId) {
     const c = carById(d.car_id), data = { car_id: nul(d.car_id), car_label: c ? cShort(c) : d.car_label.trim(), schade: d.schade.trim(), rest_id: nul(d.rest_id), status: d.status, datum: nul(d.datum) };
     if (j) await w(upd('deuk', j.id, data), 'Opgeslagen'); else await w(ins('deuk', { ...data, door: me }), 'Op de restylerlijst gezet');
   }, j ? () => w(del('deuk', j.id), 'Verwijderd') : null);
-  fv('car_id', j?.car_id || carId || ''); if (j) { fv('car_label', j.car_id ? '' : j.car_label); fv('schade', j.schade); fv('rest_id', j.rest_id); fv('status', j.status); fv('datum', j.datum) }
+  initPicker(j?.car_id || carId || ''); if (j) { fv('car_label', j.car_id ? '' : j.car_label); fv('schade', j.schade); fv('rest_id', j.rest_id); fv('status', j.status); fv('datum', j.datum) }
 }
 function restForm(r) {
   modal(`<h2>${r ? 'Restyler bewerken' : 'Restyler toevoegen'}</h2>
