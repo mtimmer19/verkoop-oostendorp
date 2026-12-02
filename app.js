@@ -25,6 +25,18 @@ const dfmt = d => d ? new Date(d + 'T12:00').toLocaleDateString('nl-NL', { day: 
 const openJobs = (arr, cid) => arr.filter(j => j.car_id === cid && j.status !== 'klaar');
 const who = e => e ? 'door ' + esc(e.split('@')[0].split(/[._-]/)[0].replace(/^./, c => c.toUpperCase())) : '';
 const nul = v => v === '' ? null : v;
+// Accu (12V) opladen: standaard elke 21 dagen, per auto aan te passen
+const ACCU = 21;
+const dAdd = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) };
+const dDiff = (a, b) => Math.round((new Date(a + 'T12:00') - new Date(b + 'T12:00')) / 864e5);
+function accu(c) {
+  if (!c || c.online === false || c.verborgen) return null;
+  const start = c.accu_geladen || String(c.toegevoegd || '').slice(0, 10) || today(), n = c.accu_dagen || ACCU, due = dAdd(start, n);
+  return { start, n, due, left: dDiff(due, today()) };
+}
+const accuTxt = a => a.left < 0 ? `Accu laden! ${-a.left} dag${a.left < -1 ? 'en' : ''} te laat` : a.left === 0 ? 'Accu vandaag laden' : a.left === 1 ? 'Accu morgen laden' : `Accu over ${a.left} dagen`;
+const accuCls = a => a.left <= 0 ? 'nu' : a.left <= 3 ? 'bijna' : '';
+const accuDue = () => S.cars.map(c => [c, accu(c)]).filter(([, a]) => a && a.left <= 0);
 
 /* ---------- data ---------- */
 async function w(p, ok) {
@@ -58,28 +70,32 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && me
 /* ---------- views ---------- */
 function vVoorraad() {
   const q = S.q.toLowerCase().replace(/[-‐–]/g, '').trim();
-  let L = S.f === 'verborgen' ? S.cars.filter(c => c.verborgen) : S.cars.filter(c => !c.verborgen).filter(c => S.f === 'alle' ? c.online !== false : S.f === 'online' ? c.bron === 'advertentie' && c.online !== false : S.f === 'hand' ? c.bron !== 'advertentie' : c.online === false);
+  let L = S.f === 'verborgen' ? S.cars.filter(c => c.verborgen) : S.f === 'accu' ? S.cars.filter(c => { const a = accu(c); return a && a.left <= 3 }) : S.cars.filter(c => !c.verborgen).filter(c => S.f === 'alle' ? c.online !== false : S.f === 'online' ? c.bron === 'advertentie' && c.online !== false : S.f === 'hand' ? c.bron !== 'advertentie' : c.online === false);
   if (q) L = L.filter(c => [c.merk, c.model, c.uitvoering, c.kenteken, c.kleur, c.jaar].join(' ').toLowerCase().replace(/[-‐–]/g, '').includes(q));
-  L.sort((a, b) => cName(a).localeCompare(cName(b)) || (a.km || 0) - (b.km || 0));
-  const F = [['alle', 'In voorraad'], ['online', 'Online'], ['hand', 'Handmatig'], ['off', 'Offline / verkocht'], ['verborgen', 'Verwijderd']];
+  L.sort(S.f === 'accu' ? (a, b) => accu(a).left - accu(b).left : (a, b) => cName(a).localeCompare(cName(b)) || (a.km || 0) - (b.km || 0));
+  const F = [['alle', 'In voorraad'], ['accu', 'Accu laden'], ['online', 'Online'], ['hand', 'Handmatig'], ['off', 'Offline / verkocht'], ['verborgen', 'Verwijderd']];
+  const due = accuDue().length;
   return `<div class="bar"><h2>Voorraad</h2>
   <input type="search" id="q" placeholder="Zoek merk, model, kenteken, kleur…" value="${esc(S.q)}" aria-label="Zoeken">
   <button class="btn plus" data-a="newcar">Auto toevoegen</button>
   <details class="menu fl"><summary class="btn g dd${S.f !== 'alle' ? ' on' : ''}" title="Filter: ${esc((F.find(f => f[0] === S.f) || F[0])[1])}">Filter</summary><div class="mn">${F.map(([k, t]) => `<button data-f="${k}" aria-pressed="${S.f === k}">${t}</button>`).join('')}</div></details></div>
-  ${L.length ? `<div class="grid">${L.map(cCard).join('')}</div>` : `<div class="empty">${S.cars.length ? 'Geen auto’s gevonden met dit filter.' : 'Nog geen auto’s. De auto’s van oostendorpommen.nl worden automatisch ingeladen; je kunt ook zelf een auto toevoegen.'}</div>`}
+  ${due && S.f !== 'accu' ? `<button class="alert" data-f="accu"><span class="bat" aria-hidden="true"></span><span><strong>${due} auto${due > 1 ? '’s moeten' : ' moet'} aan de acculader</strong><span class="js">Tik om ze te bekijken</span></span></button>` : ''}
+  ${S.f === 'accu' ? '<p class="note" style="margin:-10px 0 20px">Auto’s waarvan de accu nu of binnen 3 dagen geladen moet worden. Na het laden: tik op het accu-label en kies “Net opgeladen”.</p>' : ''}
+  ${L.length ? `<div class="grid">${L.map(cCard).join('')}</div>` : `<div class="empty">${S.f === 'accu' ? 'Alle accu’s zijn op tijd geladen. 👍' : S.cars.length ? 'Geen auto’s gevonden met dit filter.' : 'Nog geen auto’s. De auto’s van oostendorpommen.nl worden automatisch ingeladen; je kunt ook zelf een auto toevoegen.'}</div>`}
   <p class="note">${S.cars.filter(c => c.online !== false && !c.verborgen).length} auto’s in voorraad · ${S.cars.filter(c => c.bron !== 'advertentie').length} handmatig toegevoegd</p>`;
 }
 function cCard(c) {
-  const p = openJobs(S.poets, c.id), d = openJobs(S.deuk, c.id);
+  const p = openJobs(S.poets, c.id), d = openJobs(S.deuk, c.id), a = accu(c);
   const foto = /^https:\/\//.test(c.foto || '') ? `<div class="pic"><img src="${esc(c.foto)}" alt="" loading="lazy">${c.verkocht ? '<span class="lbl">Verkocht</span>' : c.exclusive ? '<span class="lbl ex">Exclusive</span>' : c.online === false ? '<span class="lbl">Offline</span>' : ''}</div>` : '';
   return `<article class="car${c.online === false ? ' off' : ''}">${foto}<div class="cb">
   <div class="row top1"><h3>${esc(cName(c))}</h3><span class="price">${esc(eur(c.prijs))}</span></div>
   ${c.uitvoering ? `<div class="uitv">${esc(c.uitvoering)}</div>` : ''}
   <div class="meta">${[c.jaar, km(c.km), c.brandstof, c.transmissie, c.vermogen, c.kleur].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('')}</div>
   <div class="row">${c.bron !== 'advertentie' ? '<span class="tag">Handmatig</span>' : ''}${c.online === false && !foto ? `<span class="tag k">${c.verkocht ? 'Verkocht' : 'Offline'}</span>` : ''}
-  ${p.length ? `<span class="tag r">Poetser: ${esc(PST.find(s => s[0] === p[0].status)?.[1] || '')}</span>` : ''}${d.length ? '<span class="tag r">Restyler</span>' : ''}</div>
+  ${p.length ? `<span class="tag r">Poetser: ${esc(PST.find(s => s[0] === p[0].status)?.[1] || '')}</span>` : ''}${d.length ? '<span class="tag r">Restyler</span>' : ''}
+  ${a ? `<button class="tag accu ${accuCls(a)}" data-a="accu" data-id="${esc(c.id)}" title="Laatst geladen ${esc(dfmt(a.start))} · elke ${a.n} dagen"><span class="bat" aria-hidden="true"></span>${esc(accuTxt(a))}</button>` : ''}</div>
   ${c.notitie ? `<div class="note">${esc(c.notitie)}</div>` : ''}</div>
-  <div class="acts">${plate(c.kenteken, 'big')}<button class="btn s g" data-a="poets" data-id="${esc(c.id)}">Poetser</button><button class="btn s g" data-a="deuk" data-id="${esc(c.id)}">Restyler</button><details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="editcar" data-id="${esc(c.id)}">Bewerken</button>${/^https:\/\//.test(c.url || '') ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Bekijk op website</a>` : ''}${c.verborgen ? `<button data-a="unhidecar" data-id="${esc(c.id)}">Terugzetten in voorraad</button>` : `<button class="rm" data-a="hidecar" data-id="${esc(c.id)}">Verwijderen</button>`}</div></details></div></article>`;
+  <div class="acts">${plate(c.kenteken, 'big')}<button class="btn s g" data-a="poets" data-id="${esc(c.id)}">Poetser</button><button class="btn s g" data-a="deuk" data-id="${esc(c.id)}">Restyler</button><details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="editcar" data-id="${esc(c.id)}">Bewerken</button>${a ? `<button data-a="accunu" data-id="${esc(c.id)}">Accu net opgeladen</button><button data-a="accu" data-id="${esc(c.id)}">Accu-interval aanpassen</button>` : ''}${/^https:\/\//.test(c.url || '') ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Bekijk op website</a>` : ''}${c.verborgen ? `<button data-a="unhidecar" data-id="${esc(c.id)}">Terugzetten in voorraad</button>` : `<button class="rm" data-a="hidecar" data-id="${esc(c.id)}">Verwijderen</button>`}</div></details></div></article>`;
 }
 function vPoets() {
   const open = S.poets.filter(j => j.status !== 'klaar'), done = S.poets.filter(j => j.status === 'klaar');
@@ -165,6 +181,20 @@ function carForm(c) {
   }, c && (c.bron !== 'advertentie' || c.online === false) ? () => w(del('cars', c.id), 'Auto verwijderd') : null);
   if (c) ['merk', 'model', 'uitvoering', 'kenteken', 'jaar', 'km', 'prijs', 'kleur', 'brandstof', 'notitie'].forEach(k => fv(k, c[k]));
 }
+function accuForm(c) {
+  const a = accu(c); if (!a) return;
+  modal(`<h2>Accu · ${esc(cName(c))}</h2>
+  <p class="w" style="margin:0">${plate(c.kenteken, 'big')}</p>
+  <p class="w accuinfo ${accuCls(a)}"><strong>${esc(accuTxt(a))}</strong><br><span class="js">Laatst geladen ${esc(dfmt(a.start))} · volgende keer ${esc(dfmt(a.due))}</span></p>
+  <button type="button" class="btn w" data-a="accunu" data-id="${esc(c.id)}">Net opgeladen (vandaag)</button>
+  <label>Laatst opgeladen<input type="date" name="geladen" max="${today()}" required></label>
+  <label>Opladen elke … dagen<input type="number" name="dagen" min="1" max="365" inputmode="numeric" required></label>
+  <p class="note w">Standaard is elke ${ACCU} dagen. Pas het aantal dagen aan voor een auto met een zwakke of juist sterke accu.</p>`, async d => {
+    const n = Math.min(365, Math.max(1, parseInt(d.dagen, 10) || ACCU));
+    if (await w(upd('cars', c.id, { accu_geladen: d.geladen || today(), accu_dagen: n }), 'Accu bijgewerkt')) { await load('cars'); render() }
+  });
+  fv('geladen', a.start); fv('dagen', a.n);
+}
 function poetsForm(j, carId) {
   modal(`<h2>${j ? 'Poetsklus bewerken' : 'Auto naar de poetser'}</h2>
   <label class="w">Auto<select name="car_id">${carOpts(j?.car_id || carId)}</select></label>
@@ -230,6 +260,8 @@ document.addEventListener('click', async e => {
   else if (a === 'deuk') deukForm(null, id);
   else if (a === 'editpoets') poetsForm(S.poets.find(j => j.id === id));
   else if (a === 'editdeuk') deukForm(S.deuk.find(j => j.id === id));
+  else if (a === 'accu') accuForm(carById(id));
+  else if (a === 'accunu') { dlg.open && dlg.close(); const c = carById(id); if (c) { c.accu_geladen = today(); render(); if (await w(upd('cars', id, { accu_geladen: today() }), 'Accu geladen ✓ volgende keer ' + dfmt(dAdd(today(), c.accu_dagen || ACCU)))) { await load('cars'); render() } } }
   else if (a === 'newrest') restForm();
   else if (a === 'editrest') restForm(S.restylers.find(r => r.id === id));
   else if (a === 'team') teamForm();
