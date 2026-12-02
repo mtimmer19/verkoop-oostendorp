@@ -356,7 +356,7 @@ function teamForm() {
 }
 
 /* ---------- events ---------- */
-document.addEventListener('click', e => { document.querySelectorAll('details.menu[open]').forEach(d => { if (!d.contains(e.target) || (e.target.closest('.mn') && !(e.target.closest('.rm') && !e.target.closest('.rm').dataset.sure))) d.open = false }) });
+document.addEventListener('click', e => { document.querySelectorAll('details.menu[open]').forEach(d => { if (!d.contains(e.target) || (e.target.closest('.mn') && !e.target.closest('.keep') && !(e.target.closest('.rm') && !e.target.closest('.rm').dataset.sure))) d.open = false }) });
 // Filtermenu: openklappen naar de kant waar ruimte is (op smalle schermen)
 document.addEventListener('toggle', e => { const d = e.target; if (!d.matches?.('details.fl') || !d.open) return; const m = d.querySelector('.mn'); m.style.left = m.style.right = ''; if (m.getBoundingClientRect().left < 8) { m.style.left = '0'; m.style.right = 'auto' } }, true);
 document.addEventListener('click', async e => {
@@ -383,6 +383,7 @@ document.addEventListener('click', async e => {
   else if (a === 'editrest') restForm(S.restylers.find(r => r.id === id));
   else if (a === 'team') teamForm();
   else if (a === 'rmlid') { if (!isBeheerder()) return; if (b.dataset.sure) { dlg.close(); await w(sb.from('toegang').delete().eq('email', id), 'Verwijderd'); await load('toegang') } else { b.dataset.sure = 1; b.textContent = 'Zeker?' } }
+  else if (a === 'thema') { const t = isDonker() ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem('thema', t) } catch { } themaKnop() }
   else if (a === 'logout') { await sb.auth.signOut(); location.reload() }
   else if (a === 'install') install();
   else if (a === 'tick') { const j = coll.find(x => x.id === id); if (j) { j.status = j.status === 'klaar' ? (col === 'poets' ? 'wacht' : 'wegbrengen') : 'klaar'; render(); w(upd(col, id, { status: j.status })) } }
@@ -394,6 +395,11 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; render() } });
 addEventListener('hashchange', render);
+
+/* ---------- licht / donker ---------- */
+const isDonker = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches };
+function themaKnop() { document.querySelectorAll('[data-a=thema]').forEach(b => b.setAttribute('aria-checked', String(isDonker()))) }
+themaKnop(); matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', themaKnop);
 
 /* ---------- installeren als app ---------- */
 let deferred = null;
@@ -446,7 +452,7 @@ async function onSession(session) {
     return;
   }
   document.body.classList.remove('uit');
-  $('#who').textContent = 'Ingelogd als ' + me;
+  $('#who').textContent = 'Ingelogd als ' + me; $('#acme').textContent = me;
   startData();
 }
 
