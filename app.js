@@ -168,12 +168,13 @@ function carForm(c) {
 function poetsForm(j, carId) {
   modal(`<h2>${j ? 'Poetsklus bewerken' : 'Auto naar de poetser'}</h2>
   <label class="w">Auto<select name="car_id">${carOpts(j?.car_id || carId)}</select></label>
-  <label class="w">Of omschrijf (auto staat nog niet in voorraad)<input name="car_label" placeholder="Bijv. inruil Golf 7 grijs, 12-ABC-3"></label>
+  ${carId ? '' : `<label class="w">Of omschrijf (auto staat nog niet in voorraad)<input name="car_label" placeholder="Bijv. inruil Golf 7 grijs, 12-ABC-3"></label>`}
   <label>Doel<select name="doel">${DOEL.map(x => `<option>${x}</option>`).join('')}</select></label>
   <label>Klaar vóór<input type="date" name="datum"></label>
   <label class="w">Toelichting<input name="tekst" placeholder="Bijv. buitenkant compleet, binnenkant nalopen"></label>
   <div class="w"><div class="lab">Prioriteit</div><div class="radio">${PRIO.map(([k, t]) => `<label><input type="radio" name="prio" value="${k}"${(j?.prio || 'normaal') === k ? ' checked' : ''}> ${t}</label>`).join('')}</div></div>
   <label class="w">Status<select name="status">${PST.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>`, async d => {
+    d.car_label = d.car_label || '';
     if (!d.car_id && !d.car_label.trim()) return toast('Kies een auto of typ een omschrijving');
     const c = carById(d.car_id), data = { car_id: nul(d.car_id), car_label: c ? cShort(c) : d.car_label.trim(), doel: d.doel, datum: nul(d.datum), tekst: nul(d.tekst.trim()), prio: d.prio || 'normaal', status: d.status };
     if (j) await w(upd('poets', j.id, data), 'Opgeslagen'); else await w(ins('poets', { ...data, door: me }), 'Op de poetslijst gezet');
