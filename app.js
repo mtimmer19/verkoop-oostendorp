@@ -37,8 +37,8 @@ function accu(c) {
 const accuTxt = a => a.left < 0 ? `Accu laden! ${-a.left} dag${a.left < -1 ? 'en' : ''} te laat` : a.left === 0 ? 'Accu vandaag laden' : a.left === 1 ? 'Accu morgen laden' : `Accu over ${a.left} dagen`;
 const accuKort = a => a.left === 0 ? 'Vandaag' : `${a.left} dag${Math.abs(a.left) === 1 ? '' : 'en'}`;
 const accuCls = a => a.left <= 1 ? 'nu' : a.left <= 5 ? 'bijna' : '';
-// Batterijniveau: loopt rustig leeg van 100% (net geladen) naar 20% bij 5 dagen, daarna verder tot leeg
-const accuLvl = a => a.left <= 1 ? 0 : Math.round(Math.min(100, Math.max(6, 20 + 80 * (a.left - 5) / Math.max(1, a.n - 5))));
+// Batterijniveau: loopt rustig leeg van 100% (net geladen) naar 20% bij 5 dagen, daarna verder; rood = klein restje
+const accuLvl = a => a.left <= 1 ? 12 : Math.round(Math.min(100, Math.max(6, 20 + 80 * (a.left - 5) / Math.max(1, a.n - 5))));
 const accuDue = () => S.cars.map(c => [c, accu(c)]).filter(([, a]) => a && a.left <= 1);
 
 /* ---------- data ---------- */
