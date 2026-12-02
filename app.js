@@ -36,7 +36,7 @@ function accu(c) {
 }
 const accuTxt = a => a.left < 0 ? `Accu laden! ${-a.left} dag${a.left < -1 ? 'en' : ''} te laat` : a.left === 0 ? 'Accu vandaag laden' : a.left === 1 ? 'Accu morgen laden' : `Accu over ${a.left} dagen`;
 const accuKort = a => a.left === 0 ? 'Vandaag' : `${a.left} dag${Math.abs(a.left) === 1 ? '' : 'en'}`;
-const accuCls = a => a.left <= 0 ? 'nu' : a.left <= 3 ? 'bijna' : '';
+const accuCls = a => a.left <= 0 ? 'nu' : a.left <= 4 ? 'oranje' : a.left <= 7 ? 'bijna' : '';
 const accuDue = () => S.cars.map(c => [c, accu(c)]).filter(([, a]) => a && a.left <= 0);
 
 /* ---------- data ---------- */
@@ -71,7 +71,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && me
 /* ---------- views ---------- */
 function vVoorraad() {
   const q = S.q.toLowerCase().replace(/[-‐–]/g, '').trim();
-  let L = S.f === 'verborgen' ? S.cars.filter(c => c.verborgen) : S.f === 'accu' ? S.cars.filter(c => { const a = accu(c); return a && a.left <= 3 }) : S.cars.filter(c => !c.verborgen).filter(c => S.f === 'alle' ? c.online !== false : S.f === 'online' ? c.bron === 'advertentie' && c.online !== false : S.f === 'hand' ? c.bron !== 'advertentie' : c.online === false);
+  let L = S.f === 'verborgen' ? S.cars.filter(c => c.verborgen) : S.f === 'accu' ? S.cars.filter(c => { const a = accu(c); return a && a.left <= 4 }) : S.cars.filter(c => !c.verborgen).filter(c => S.f === 'alle' ? c.online !== false : S.f === 'online' ? c.bron === 'advertentie' && c.online !== false : S.f === 'hand' ? c.bron !== 'advertentie' : c.online === false);
   if (q) L = L.filter(c => [c.merk, c.model, c.uitvoering, c.kenteken, c.kleur, c.jaar].join(' ').toLowerCase().replace(/[-‐–]/g, '').includes(q));
   L.sort(S.f === 'accu' ? (a, b) => accu(a).left - accu(b).left : (a, b) => cName(a).localeCompare(cName(b)) || (a.km || 0) - (b.km || 0));
   const F = [['alle', 'In voorraad'], ['accu', 'Accu laden'], ['online', 'Online'], ['hand', 'Handmatig'], ['off', 'Offline / verkocht'], ['verborgen', 'Verwijderd']];
@@ -81,7 +81,7 @@ function vVoorraad() {
   <button class="btn plus" data-a="newcar">Auto toevoegen</button>
   <details class="menu fl"><summary class="btn g dd${S.f !== 'alle' ? ' on' : ''}" title="Filter: ${esc((F.find(f => f[0] === S.f) || F[0])[1])}">Filter</summary><div class="mn">${F.map(([k, t]) => `<button data-f="${k}" aria-pressed="${S.f === k}">${t}</button>`).join('')}</div></details></div>
   ${due && S.f !== 'accu' ? `<button class="alert" data-f="accu"><span class="bat" aria-hidden="true"></span><span><strong>${due} auto${due > 1 ? '’s moeten' : ' moet'} aan de acculader</strong><span class="js">Tik om ze te bekijken</span></span></button>` : ''}
-  ${S.f === 'accu' ? '<p class="note" style="margin:-10px 0 20px">Auto’s waarvan de accu nu of binnen 3 dagen geladen moet worden. Na het laden: tik op het accu-label en kies “Net opgeladen”.</p>' : ''}
+  ${S.f === 'accu' ? '<p class="note" style="margin:-10px 0 20px">Auto’s waarvan de accu nu of binnen 4 dagen geladen moet worden. Na het laden: tik op het accu-label en kies “Net opgeladen”.</p>' : ''}
   ${L.length ? `<div class="grid">${L.map(cCard).join('')}</div>` : `<div class="empty">${S.f === 'accu' ? 'Alle accu’s zijn op tijd geladen. 👍' : S.cars.length ? 'Geen auto’s gevonden met dit filter.' : 'Nog geen auto’s. De auto’s van oostendorpommen.nl worden automatisch ingeladen; je kunt ook zelf een auto toevoegen.'}</div>`}
   <p class="note">${S.cars.filter(c => c.online !== false && !c.verborgen).length} auto’s in voorraad · ${S.cars.filter(c => c.bron !== 'advertentie').length} handmatig toegevoegd</p>`;
 }
