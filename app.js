@@ -77,9 +77,9 @@ function cCard(c) {
   ${c.uitvoering ? `<div class="uitv">${esc(c.uitvoering)}</div>` : ''}
   <div class="meta">${[c.jaar, km(c.km), c.brandstof, c.transmissie, c.vermogen, c.kleur].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('')}</div>
   <div class="row">${c.bron !== 'advertentie' ? '<span class="tag">Handmatig</span>' : ''}${c.online === false && !foto ? `<span class="tag k">${c.verkocht ? 'Verkocht' : 'Offline'}</span>` : ''}
-  ${p.length ? `<span class="tag r">Poetser: ${esc(PST.find(s => s[0] === p[0].status)?.[1] || '')}</span>` : ''}${d.length ? '<span class="tag r">Uitdeuk</span>' : ''}</div>
+  ${p.length ? `<span class="tag r">Poetser: ${esc(PST.find(s => s[0] === p[0].status)?.[1] || '')}</span>` : ''}${d.length ? '<span class="tag r">Restyler</span>' : ''}</div>
   ${c.notitie ? `<div class="note">${esc(c.notitie)}</div>` : ''}</div>
-  <div class="acts">${plate(c.kenteken, 'big')}<button class="btn s g" data-a="poets" data-id="${esc(c.id)}">Poetser</button><button class="btn s g" data-a="deuk" data-id="${esc(c.id)}">Uitdeuk</button><button class="btn s g" data-a="editcar" data-id="${esc(c.id)}">Bewerken</button>
+  <div class="acts">${plate(c.kenteken, 'big')}<button class="btn s g" data-a="poets" data-id="${esc(c.id)}">Poetser</button><button class="btn s g" data-a="deuk" data-id="${esc(c.id)}">Restyler</button><button class="btn s g more" data-a="editcar" data-id="${esc(c.id)}" aria-label="Bewerken" title="Bewerken">⋯</button>
   ${/^https:\/\//.test(c.url || '') ? `<a class="btn s g" href="${esc(c.url)}" target="_blank" rel="noopener">Op de website</a>` : ''}</div></article>`;
 }
 function vPoets() {
@@ -96,21 +96,21 @@ function pJob(j) {
   <button class="ck" data-a="tick" data-c="poets" data-id="${esc(j.id)}" aria-label="Klaar">${j.status === 'klaar' ? '✓' : ''}</button>
   <div><div class="jt">${esc(jobCar(j))}${plate(carById(j.car_id)?.kenteken, 'sm')}</div><div class="js"><span class="tag">${esc(j.doel || 'Poetsen')}</span> ${esc(j.tekst || '')}</div></div>
   <div class="seg">${PST.slice(0, 2).map(([k, t]) => `<button data-a="st" data-c="poets" data-s="${k}" data-id="${esc(j.id)}" aria-pressed="${j.status === k}">${t}</button>`).join('')}</div>
-  <div class="jx">${j.datum ? `<span class="js${late ? ' late' : ''}">Klaar vóór ${esc(dfmt(j.datum))}</span>` : ''}<span class="js">${who(j.door)}</span><button class="btn s g" data-a="editpoets" data-id="${esc(j.id)}">Bewerken</button></div></div>`;
+  <div class="jx">${j.datum ? `<span class="js${late ? ' late' : ''}">Klaar vóór ${esc(dfmt(j.datum))}</span>` : ''}<span class="js">${who(j.door)}</span><button class="btn s g more" data-a="editpoets" data-id="${esc(j.id)}" aria-label="Bewerken" title="Bewerken">⋯</button></div></div>`;
 }
 function vDeuk() {
   const open = S.deuk.filter(j => j.status !== 'klaar'), done = S.deuk.filter(j => j.status === 'klaar');
   const groups = [['Nog wegbrengen', open.filter(j => j.status === 'wegbrengen')]];
   S.restylers.forEach(r => groups.push([r.naam + (r.plaats ? ' — ' + r.plaats : ''), open.filter(j => j.status === 'bij' && j.rest_id === r.id)]));
   groups.push(['Bij restyler (onbekend)', open.filter(j => j.status === 'bij' && !S.restylers.some(r => r.id === j.rest_id))]);
-  return `<div class="bar"><h2>Uitdeuken &amp; restylen</h2><button class="btn" data-a="deuk">Auto naar uitdeuk</button></div>
+  return `<div class="bar"><h2>Restyler</h2><button class="btn" data-a="deuk">Auto naar restyler</button></div>
   <div class="cols"><section>
-  ${open.length ? groups.filter(g => g[1].length).map(([t, L]) => `<div class="grp"><h3>${esc(t)}</h3><span class="note">${L.length}</span></div><div class="list">${L.map(dJob).join('')}</div>`).join('') : '<div class="empty">Geen auto’s voor de uitdeuker of restyler.</div>'}
+  ${open.length ? groups.filter(g => g[1].length).map(([t, L]) => `<div class="grp"><h3>${esc(t)}</h3><span class="note">${L.length}</span></div><div class="list">${L.map(dJob).join('')}</div>`).join('') : '<div class="empty">Geen auto’s voor de restyler.</div>'}
   ${done.length ? `<details><summary>Klaar / terug (${done.length})</summary><div class="list">${done.map(dJob).join('')}</div><p><button class="btn s g" data-a="clean" data-c="deuk">Afgevinkte opruimen</button></p></details>` : ''}
-  </section><aside><div class="grp"><h3>Uitdeukers &amp; restylers</h3></div><div class="list">
+  </section><aside><div class="grp"><h3>Restylers</h3></div><div class="list">
   ${S.restylers.map(r => { const n = open.filter(j => j.rest_id === r.id && j.status === 'bij').length; return `<div class="rs"><div class="row"><strong>${esc(r.naam)}</strong>${n ? `<span class="tag r">${n} auto${n > 1 ? '’s' : ''}</span>` : ''}</div>
   ${r.wat ? `<span class="js">${esc(r.wat)}</span>` : ''}${r.plaats ? `<span class="js">${esc(r.plaats)}</span>` : ''}${r.tel ? `<span class="js">Tel. <a href="tel:${esc(r.tel.replace(/[^\d+]/g, ''))}">${esc(r.tel)}</a></span>` : ''}${r.notitie ? `<span class="note">${esc(r.notitie)}</span>` : ''}
-  <div><button class="btn s g" data-a="editrest" data-id="${esc(r.id)}">Bewerken</button></div></div>` }).join('') || '<div class="empty">Nog geen uitdeukers of restylers.</div>'}
+  <div><button class="btn s g more" data-a="editrest" data-id="${esc(r.id)}" aria-label="Bewerken" title="Bewerken">⋯</button></div></div>` }).join('') || '<div class="empty">Nog geen restylers.</div>'}
   <button class="btn g" data-a="newrest">Restyler toevoegen</button></div></aside></div>`;
 }
 function dJob(j) {
@@ -119,7 +119,7 @@ function dJob(j) {
   <button class="ck" data-a="tick" data-c="deuk" data-id="${esc(j.id)}" aria-label="Klaar">${j.status === 'klaar' ? '✓' : ''}</button>
   <div><div class="jt">${esc(jobCar(j))}${plate(carById(j.car_id)?.kenteken, 'sm')}</div><div class="js">${esc(j.schade || '')}${r ? ` · <strong>${esc(r.naam)}</strong>` : ''}</div></div>
   <div class="seg">${DST.slice(0, 2).map(([k, t]) => `<button data-a="st" data-c="deuk" data-s="${k}" data-id="${esc(j.id)}" aria-pressed="${j.status === k}">${t}</button>`).join('')}</div>
-  <div class="jx">${j.datum ? `<span class="js">Terug verwacht ${esc(dfmt(j.datum))}</span>` : ''}<span class="js">${who(j.door)}</span><button class="btn s g" data-a="editdeuk" data-id="${esc(j.id)}">Bewerken</button></div></div>`;
+  <div class="jx">${j.datum ? `<span class="js">Terug verwacht ${esc(dfmt(j.datum))}</span>` : ''}<span class="js">${who(j.door)}</span><button class="btn s g more" data-a="editdeuk" data-id="${esc(j.id)}" aria-label="Bewerken" title="Bewerken">⋯</button></div></div>`;
 }
 
 function render() {
@@ -182,21 +182,21 @@ function poetsForm(j, carId) {
   fv('car_id', j?.car_id || carId || ''); if (j) { fv('car_label', j.car_id ? '' : j.car_label); fv('doel', j.doel); fv('datum', j.datum); fv('tekst', j.tekst); fv('status', j.status) }
 }
 function deukForm(j, carId) {
-  modal(`<h2>${j ? 'Uitdeukklus bewerken' : 'Auto naar uitdeuk / restyler'}</h2>
+  modal(`<h2>${j ? 'Restylerklus bewerken' : 'Auto naar restyler'}</h2>
   <label class="w">Auto<select name="car_id">${carOpts(j?.car_id || carId)}</select></label>
   <label class="w">Of omschrijf (auto staat nog niet in voorraad)<input name="car_label" placeholder="Bijv. inruil Polo wit"></label>
   <label class="w">Wat moet er gebeuren?<input name="schade" placeholder="Bijv. deukje linker achterportier, kras bumper" required></label>
-  <label class="w">Uitdeuker / restyler<select name="rest_id"><option value="">— nog niet bekend —</option>${S.restylers.map(r => `<option value="${esc(r.id)}">${esc(r.naam + (r.plaats ? ' — ' + r.plaats : ''))}</option>`).join('')}</select></label>
+  <label class="w">Restyler<select name="rest_id"><option value="">— nog niet bekend —</option>${S.restylers.map(r => `<option value="${esc(r.id)}">${esc(r.naam + (r.plaats ? ' — ' + r.plaats : ''))}</option>`).join('')}</select></label>
   <label>Status<select name="status">${DST.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
   <label>Terug verwacht<input type="date" name="datum"></label>`, async d => {
     if (!d.car_id && !d.car_label.trim()) return toast('Kies een auto of typ een omschrijving');
     const c = carById(d.car_id), data = { car_id: nul(d.car_id), car_label: c ? cShort(c) : d.car_label.trim(), schade: d.schade.trim(), rest_id: nul(d.rest_id), status: d.status, datum: nul(d.datum) };
-    if (j) await w(upd('deuk', j.id, data), 'Opgeslagen'); else await w(ins('deuk', { ...data, door: me }), 'Op de uitdeuklijst gezet');
+    if (j) await w(upd('deuk', j.id, data), 'Opgeslagen'); else await w(ins('deuk', { ...data, door: me }), 'Op de restylerlijst gezet');
   }, j ? () => w(del('deuk', j.id), 'Verwijderd') : null);
   fv('car_id', j?.car_id || carId || ''); if (j) { fv('car_label', j.car_id ? '' : j.car_label); fv('schade', j.schade); fv('rest_id', j.rest_id); fv('status', j.status); fv('datum', j.datum) }
 }
 function restForm(r) {
-  modal(`<h2>${r ? 'Restyler bewerken' : 'Uitdeuker / restyler toevoegen'}</h2>
+  modal(`<h2>${r ? 'Restyler bewerken' : 'Restyler toevoegen'}</h2>
   <label class="w">Naam bedrijf<input name="naam" required></label>
   <label>Plaats / adres<input name="plaats"></label><label>Telefoon<input name="tel" inputmode="tel"></label>
   <label class="w">Wat doen ze?<input name="wat" placeholder="Bijv. uitdeuken zonder spuiten, spot repair, velgen"></label>
