@@ -121,7 +121,7 @@ function pJob(j) {
 }
 function vDeuk() {
   const open = [...S.deuk].sort((a, b) => (a.datum || '9').localeCompare(b.datum || '9') || String(a.gemaakt).localeCompare(String(b.gemaakt)));
-  return `<div class="bar"><h2>Restyler</h2><button class="btn" data-a="deuk">Auto naar restyler</button>${open.length ? `<button class="btn g bin" data-a="deukalles">Haal alle auto’s van de lijst</button>` : ''}</div>
+  return `<div class="bar"><h2>Restyler</h2><button class="btn" data-a="deuk">Auto naar restyler</button>${open.length ? `<button class="btn g print" data-a="deukprint">Printen / PDF</button><button class="btn g bin" data-a="deukalles">Haal alle auto’s van de lijst</button>` : ''}</div>
   <p class="note" style="margin:-10px 0 20px">Auto’s waar de uitdeuker naar moet kijken. Is hij geweest en is de auto klaar? Tik op <strong>Klaar, van de lijst</strong>.</p>
   ${open.length ? `<div class="list">${open.map(dJob).join('')}</div>` : '<div class="empty">Geen auto’s voor de uitdeuker.</div>'}`;
 }
@@ -269,6 +269,28 @@ function initSchets(sel, toel) {
   box.addEventListener('input', e => { const id = e.target.dataset.noot; if (id) { notes[id] = e.target.value; bewaar() } });
   teken();
 }
+// Printbaar overzicht voor de uitdeuker (Printen of Opslaan als PDF via het printvenster)
+function printDeuk() {
+  const L = [...S.deuk].sort((a, b) => (a.datum || '9').localeCompare(b.datum || '9') || String(a.gemaakt).localeCompare(String(b.gemaakt)));
+  if (!L.length) return;
+  const nu = new Date(), datum = nu.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const blok = (j, i) => {
+    const c = carById(j.car_id), delen = j.delen || [];
+    const titel = c ? cName(c) : (j.car_label || 'Auto'), sub = c ? [c.kleur, c.jaar].filter(Boolean).join(' · ') : '';
+    return `<section class="pk"><div class="pn">${i + 1}</div><div class="pb">
+      <div class="ph"><div><h2>${esc(titel)}</h2>${sub ? `<div class="ps">${esc(sub)}</div>` : ''}</div>${plate(c?.kenteken, 'pr')}</div>
+      <div class="pg">${delen.length ? carSvg(delen, false) : '<div class="pgl">Geen onderdelen aangegeven</div>'}
+      <ol class="pd">${delen.map(id => `<li><strong>${esc(deelNaam(id))}</strong>${j.toel?.[id] ? `<span>${esc(j.toel[id])}</span>` : ''}</li>`).join('')}${j.schade ? `<li class="po"><strong>Opmerking</strong><span>${esc(j.schade)}</span></li>` : ''}</ol></div>
+      <div class="pf"><span class="pc"></span> Klaar <span class="pl">Notitie uitdeuker:</span></div></div></section>`;
+  };
+  let el = $('#print'); if (!el) { el = document.createElement('div'); el.id = 'print'; document.body.append(el) }
+  el.innerHTML = `<header class="pt">${$('.logo')?.outerHTML || ''}<div><h1>Restylerlijst</h1><p>${esc(datum)} · ${L.length} auto${L.length > 1 ? '’s' : ''}</p></div></header>${L.map(blok).join('')}
+  <footer class="pv">Oostendorp Ommen · Balkerweg 10, Ommen · 0529 - 45 36 59</footer>`;
+  document.body.classList.add('printen');
+  const klaar = () => { document.body.classList.remove('printen'); removeEventListener('afterprint', klaar) };
+  addEventListener('afterprint', klaar);
+  setTimeout(() => window.print(), 50);
+}
 function deukForm(j, carId) {
   modal(`<h2>${j ? 'Restylerklus bewerken' : 'Auto naar restyler'}</h2>
   ${pickerHtml()}
@@ -322,6 +344,7 @@ document.addEventListener('click', async e => {
   else if (a === 'editdeuk') deukForm(S.deuk.find(j => j.id === id));
   else if (a === 'accu') accuForm(carById(id));
   else if (a === 'accunu') { dlg.open && dlg.close(); const c = carById(id); if (c) { c.accu_geladen = today(); render(); if (await w(upd('cars', id, { accu_geladen: today() }), 'Accu geladen ✓ volgende keer ' + dfmt(dAdd(today(), c.accu_dagen || ACCU)))) { await load('cars'); render() } } }
+  else if (a === 'deukprint') printDeuk();
   else if (a === 'deukalles') {
     const n = S.deuk.length; if (!n) return;
     modal(`<h2>Alle auto’s van de lijst halen?</h2><p class="w" style="margin:0">Weet je zeker dat je <strong>alle ${n} auto${n > 1 ? '’s' : ''}</strong> van de restylerlijst wilt halen? Dit kun je niet ongedaan maken.</p>`, async () => {

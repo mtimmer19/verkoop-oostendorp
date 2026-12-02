@@ -213,6 +213,34 @@ button.tag.schade{cursor:pointer;gap:6px}button.tag.schade span{font-size:15px;l
 .dh{display:flex;align-items:center;gap:8px}.dh strong{flex:1;font-size:14px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 .dx{border:0;background:none;width:32px;height:32px;font-size:22px;line-height:1;color:var(--text-muted);border-radius:var(--radius-sm)}.dx:hover{color:var(--danger-link);background:var(--background-accent)}
 .f .drow input{min-height:42px;padding:8px 12px;font-size:16px}
+
+.btn.print::before{width:15px;height:13px;-webkit-mask:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 14'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.6' stroke-linejoin='round' d='M4 5V1h8v4M4 11H1.5V5h13v6H12M4 8.5h8V13H4z'/%3E%3C/svg%3E") no-repeat center/contain;mask:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 14'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.6' stroke-linejoin='round' d='M4 5V1h8v4M4 11H1.5V5h13v6H12M4 8.5h8V13H4z'/%3E%3C/svg%3E") no-repeat center/contain}
+/* Printoverzicht restyler */
+#print{display:none}
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  body.printen>*:not(#print){display:none!important}
+  body.printen{background:#fff;color:#000;display:block;min-height:0;font-size:12pt}
+  body.printen #print{display:block;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #print .pt{display:flex;align-items:center;gap:16px;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:10px}
+  #print .pt .logo{width:150px;fill:#1d1d1b}#print .pt div{flex:1;text-align:right}
+  #print h1{font-size:20pt;margin:0}#print .pt p{margin:2px 0 0;font-size:10pt;color:#444}
+  #print .pk{display:grid;grid-template-columns:28px 1fr;gap:10px;border:1px solid #bbb;border-radius:3px;padding:10px 12px;margin:0 0 8px;break-inside:avoid;page-break-inside:avoid}
+  #print .pn{width:26px;height:26px;border-radius:50%;background:#000;color:#fff;display:grid;place-items:center;font-weight:700;font-size:11pt}
+  #print .ph{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  #print h2{font-size:14pt;text-transform:none;font-weight:700;margin:0}#print .ps{font-size:10pt;color:#555}
+  #print .lp.pr{height:22px;width:auto}
+  #print .pg{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:start;margin-top:8px}
+  #print .schets.mini{max-width:200px}#print .schets .dl{fill:#fff;stroke:#000}#print .schets .dl.on{fill:#f07a1a}#print .schets [data-deel^=velg]{fill:#444}#print .schets [data-deel^=velg].on{fill:#f07a1a}#print .schets .glas{fill:#e6ecf2;stroke:#000}#print .schets .omtrek{stroke:#000}
+  #print .pgl{font-size:10pt;color:#666;border:1px dashed #bbb;padding:20px 10px;text-align:center}
+  #print .pd{margin:0;padding:0 0 0 18px;font-size:11pt;display:flex;flex-direction:column;gap:4px}
+  #print .pd li{padding-left:2px}#print .pd li::marker{color:#f07a1a;font-weight:700}#print .pd strong{display:block;font-weight:700}#print .pd span{display:block;color:#222}
+  #print .pd .po{list-style:none;margin-top:4px;margin-left:-18px;padding:4px 8px;background:#f2f2f2;border-left:3px solid #000}
+  #print .pf{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:8px;border-top:1px dashed #bbb;font-size:10pt;font-weight:700}
+  #print .pc{width:16px;height:16px;border:1.5px solid #000;border-radius:2px;display:inline-block}
+  #print .pl{flex:1;margin-left:18px;font-weight:400;color:#555;border-bottom:1px solid #999;padding-bottom:12px}
+  #print .pv{margin-top:10px;font-size:9pt;color:#666;text-align:center}
+}
 </style>
 </head>
 <body class="uit">
