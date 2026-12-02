@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Verkoop Oostendorp</title>
+<meta name="theme-color" content="#1b5ca8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Verkoop">
+<style>
+/* VOICE: Oostendorp Ommen huisstijl: strak, zakelijk, warm welkom
+   IDEA: de occasion-kaart van oostendorpommen.nl, als werkbord voor verkoop
+   PICTURE: de lijsten zelf; geel NL-kenteken als herkenningspunt per auto
+   COLOUR and TYPE: tokens uit het Oostendorp design system; TT Norms Pro met reserve-fonts
+   LAYOUT: witte header met woordmerk, tabs in kapitalen, kaartjesraster, blauwe footer */
+:root{color-scheme:light dark;
+--background:light-dark(#fff,#000);--background-accent:light-dark(#f8f8f8,#151515);--text:light-dark(#000,#fff);
+--text-muted:light-dark(#5f5f5f,#7e7e7e);--border:light-dark(#eaeaea,#333);--primary:light-dark(#1b5ca8,#e45631);--on-primary:#fff;
+--ring-cta-hover:0 0 0 4px light-dark(rgba(27,92,168,.3),rgba(228,86,49,.3));--ring-focus:0 0 0 4px light-dark(rgba(27,92,168,.3),rgba(228,86,49,.35));
+--success:#2dc128;--warning:#feca17;--danger:#e45631;--danger-link:light-dark(#9b3014,#f08a6e);
+--radius-sm:3px;--font-sans:"TT Norms Pro","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--ease:cubic-bezier(.22,.61,.36,1);--plate:#f5c518;--logo:light-dark(#1d1d1b,#fff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--background-accent);color:var(--text);font:17px/1.4 var(--font-sans);overflow-x:clip;display:flex;flex-direction:column;min-height:100vh}
+h1,h2,h3{font-family:var(--font-sans);text-transform:uppercase;line-height:1.1;margin:0;text-wrap:balance}
+h2{font-weight:700}h3{font-weight:500}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:0;box-shadow:var(--ring-focus)}
+.top{background:var(--background);border-bottom:1px solid var(--border);padding:18px max(4vw,16px) 0;position:sticky;top:0;z-index:5}
+.tr{display:flex;align-items:center;gap:14px 20px;flex-wrap:wrap;max-width:1240px;margin:auto}
+.tr h1{flex:1;display:flex;align-items:center;gap:14px;font-size:13px;font-weight:700;letter-spacing:.05em}
+.logo{width:clamp(150px,30vw,230px);height:auto;fill:var(--logo);display:block;flex:none}
+.tr h1 span{color:var(--text-muted);padding-left:14px;border-left:1px solid var(--border)}
+.sync{font-size:13px;color:var(--text-muted)}
+.tabs{display:flex;gap:28px;max-width:1240px;margin:14px auto 0;overflow-x:auto}
+.tabs a{flex:none;color:var(--text);text-decoration:none;padding:10px 0 12px;font-size:14px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;min-height:44px;display:flex;gap:8px;align-items:center;border-bottom:3px solid transparent;transition:color .5s var(--ease),border-color .5s var(--ease)}
+.tabs a:hover{color:var(--primary)}
+.tabs a[aria-current]{border-bottom-color:var(--primary);color:var(--primary)}
+.n{font-size:12px;background:var(--primary);color:var(--on-primary);border-radius:var(--radius-sm);padding:0 7px;line-height:20px;letter-spacing:0}
+[hidden]{display:none!important}
+main{max-width:calc(1240px + 2 * max(4vw,16px));width:100%;margin:0 auto;padding:clamp(25px,4vw,50px) max(4vw,16px) 60px;flex:1}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:25px}
+.bar h2{font-size:clamp(28px,4vw,40px);flex:1 1 100%;margin-bottom:6px}
+input[type=search],.f input,.f select,.f textarea{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--background);min-height:48px}
+input:focus,select:focus,textarea:focus{border-color:var(--primary)}
+.bar input[type=search]{flex:1 1 240px;width:auto}
+.chips{display:flex;gap:10px;flex-wrap:wrap}
+.chip{border:1px solid var(--border);background:var(--background);border-radius:var(--radius-sm);padding:5px 12px;min-height:40px;font-size:15px;font-weight:500;transition:border-color .5s var(--ease),color .5s var(--ease)}
+.chip:hover{border-color:var(--primary);color:var(--primary)}
+.chip[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 26px;font-size:15px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;background:var(--primary);border:1px solid var(--primary);color:var(--on-primary);border-radius:var(--radius-sm);text-decoration:none;transition:background-color .5s var(--ease),border-color .5s var(--ease),color .5s var(--ease),box-shadow .3s var(--ease)}
+.btn::before{content:"";width:7px;height:12px;flex:none;background-color:currentColor;-webkit-mask:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6.707 11.415'%3E%3Cpath fill='none' stroke='%23000' stroke-linejoin='round' stroke-width='2' d='m.707 10.707 5-5-5-5'/%3E%3C/svg%3E") no-repeat center/contain;mask:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6.707 11.415'%3E%3Cpath fill='none' stroke='%23000' stroke-linejoin='round' stroke-width='2' d='m.707 10.707 5-5-5-5'/%3E%3C/svg%3E") no-repeat center/contain}
+.btn:hover{box-shadow:var(--ring-cta-hover)}
+.btn.g{background:var(--background);border-color:var(--border);color:var(--text)}
+.btn.g:hover{box-shadow:none;border-color:var(--primary);color:var(--primary)}
+.btn.s{min-height:40px;padding:0 14px;font-size:12px;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:20px}
+.car{background:var(--background);border:1px solid var(--border);border-radius:var(--radius-sm);padding:20px;display:flex;flex-direction:column;gap:10px;line-height:1.25}
+.car.off .cb{opacity:.33}
+.car h3{font-size:21px;font-weight:500;text-transform:none;transition:color .5s var(--ease)}
+.car:hover h3{color:var(--primary)}
+.uitv{font-size:13px;font-weight:500;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meta{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:13px;color:var(--text-muted)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.price{font-weight:700;font-size:18px;white-space:nowrap;margin-left:auto}
+.plate{display:inline-flex;align-items:center;background:var(--plate);color:#111;font-weight:700;letter-spacing:.04em;border-radius:var(--radius-sm);padding:1px 8px 1px 0;font-size:14px;white-space:nowrap;border:1px solid #0003}
+.plate:before{content:"NL";background:#1f4fa8;color:#fff;font-size:10px;padding:3px 4px;margin-right:6px;border-radius:2px 0 0 2px;align-self:stretch;display:flex;align-items:center}
+.tag{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-radius:var(--radius-sm);padding:4px 8px;background:var(--background-accent);border:1px solid var(--border);white-space:nowrap}
+.tag.r{background:transparent;border-color:var(--primary);color:var(--primary)}.tag.k{background:var(--text);color:var(--background);border-color:var(--text)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:12px;border-top:1px solid var(--border)}
+.grp{margin:30px 0 12px;display:flex;align-items:center;gap:10px}
+.grp h3{font-size:18px}
+.dot{width:5px;height:20px;border-radius:0;flex:none}
+.list{display:flex;flex-direction:column;gap:10px}
+.job{background:var(--background);border:1px solid var(--border);border-left:5px solid var(--bl,var(--text));border-radius:var(--radius-sm);padding:12px 14px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.job.done{opacity:.5;--bl:var(--success)}.job.done .jt{text-decoration:line-through}
+.ck{width:44px;height:44px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--background-accent);display:grid;place-items:center;font-size:20px;font-weight:700;color:var(--success);transition:border-color .5s var(--ease)}
+.ck:hover{border-color:var(--primary)}
+.jt{font-weight:500;font-size:17px}.js{font-size:13px;color:var(--text-muted)}
+.late{color:var(--danger-link);font-weight:700}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden}
+.seg button{border:0;background:var(--background);padding:6px 12px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;min-height:40px}
+.seg button+button{border-left:1px solid var(--border)}
+.seg button[aria-pressed=true]{background:var(--primary);color:var(--on-primary)}
+.jx{grid-column:2/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:30px;align-items:start}
+.rs{background:var(--background);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;display:flex;flex-direction:column;gap:4px}
+.rs strong{font-weight:500;font-size:17px}
+.empty{background:var(--background);border:1px solid var(--border);border-left:5px solid var(--primary);border-radius:var(--radius-sm);padding:16px 25px;color:var(--text);font-size:15px}
+details summary{cursor:pointer;font-weight:700;font-size:14px;letter-spacing:.05em;text-transform:uppercase;padding:14px 0;min-height:44px}
+dialog{border:1px solid var(--border);border-radius:var(--radius-sm);padding:0;width:min(580px,94vw);background:var(--background);color:var(--text)}
+dialog::backdrop{background:#000a}
+.f{padding:25px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.f h2{grid-column:1/-1;font-size:24px;margin-bottom:4px}
+.f label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.f label input,.f label select,.f label textarea{text-transform:none;letter-spacing:0;font-weight:400}
+.f .w{grid-column:1/-1}
+.f .ft{grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.f .ft .del{margin-right:auto;background:var(--background);color:var(--danger-link);border-color:var(--danger)}
+.f .ft .del:hover{box-shadow:none}
+.radio{display:flex;gap:10px;flex-wrap:wrap}
+.radio label{flex-direction:row;align-items:center;gap:8px;border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 12px;min-height:44px}
+.radio input{accent-color:var(--primary)}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--background);border-left:5px solid var(--primary);padding:12px 18px;border-radius:var(--radius-sm);font-size:14px;z-index:20;display:none}
+.note{font-size:13px;color:var(--text-muted)}
+.foot{background:var(--primary);color:var(--on-primary);padding:25px max(4vw,16px);font-size:13px}
+.foot div{max-width:1240px;margin:auto;display:flex;gap:6px 24px;flex-wrap:wrap;align-items:center}
+.foot strong{font-size:13px;letter-spacing:.05em;text-transform:uppercase}
+@media(max-width:800px){.cols{grid-template-columns:1fr}}
+@media(max-width:600px){.f{grid-template-columns:1fr}.tabs{gap:18px}.tr h1 span{display:none}.job{grid-template-columns:44px minmax(0,1fr)}.job>.seg{grid-column:2}.btn{min-height:46px;padding:0 18px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.car{padding:0;overflow:hidden;gap:0}.cb{padding:20px 20px 0;display:flex;flex-direction:column;gap:10px}.car .acts{margin:12px 20px 20px}
+.pic{aspect-ratio:380/240;position:relative;overflow:hidden;background:var(--background-accent)}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s var(--ease)}
+.car:hover .pic img{transform:scale(1.025)}
+.lbl{position:absolute;right:0;top:20px;padding:8px 10px;background:#fff;color:#000;border-radius:var(--radius-sm) 0 0 var(--radius-sm);font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.lbl.ex{color:#e45631}
+.lp{display:block;flex:none;height:30px;width:auto;aspect-ratio:128/25}.lp text{font-family:var(--font-sans);letter-spacing:.02em}
+.lp.big{height:40px;margin-right:4px}.lp.sm{display:inline-block;height:20px;vertical-align:-4px;margin-left:10px}
+.acts{align-items:center}
+.car.off .pic img{opacity:.5}
+.acct{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#who{opacity:.85}
+body.uit .tabs,body.uit .acct,body.uit #sync{display:none}
+.login{max-width:480px;margin:6vh auto;background:var(--background);border:1px solid var(--border);border-radius:var(--radius-sm);padding:30px;display:flex;flex-direction:column;gap:14px}
+.login h2{font-size:32px}.login p{margin:0}
+.f1{display:flex;flex-direction:column;gap:12px}
+.f1 label,.lab{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.f1 input{width:100%;font:16px var(--font-sans);padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--background);color:var(--text);min-height:48px;text-transform:none;letter-spacing:0;font-weight:400}
+.rs a{color:var(--primary)}
+.top{padding-top:max(18px,env(safe-area-inset-top))}
+</style>
+</head>
+<body class="uit">
+<header class="top">
+  <div class="tr"><h1><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="75.07 78.5 222.96 13.53" role="img" aria-label="Oostendorp"><g fill-rule="nonzero"><path d="M 111.003906 87.027344 C 111.003906 87.441406 110.671875 87.777344 110.253906 87.777344 L 102.867188 87.765625 C 102.453125 87.765625 102.117188 87.429688 102.117188 87.015625 L 102.117188 83.492188 C 102.117188 83.078125 102.453125 82.742188 102.867188 82.742188 L 110.257812 82.742188 C 110.671875 82.742188 111.003906 83.078125 111.003906 83.492188 Z M 112.363281 78.5 L 100.761719 78.5 C 97.996094 78.5 96.707031 79.769531 96.707031 82.554688 L 96.707031 87.964844 C 96.707031 90.742188 98.003906 92.019531 100.761719 92.019531 L 112.363281 92.019531 C 115.128906 92.019531 116.417969 90.742188 116.417969 87.964844 L 116.417969 82.554688 C 116.417969 79.769531 115.121094 78.5 112.363281 78.5 "/><path d="M 89.363281 87.027344 C 89.363281 87.441406 89.027344 87.777344 88.613281 87.777344 L 81.363281 87.765625 C 80.875 87.765625 80.476562 87.367188 80.476562 86.875 L 80.476562 83.492188 C 80.476562 83.078125 80.8125 82.742188 81.226562 82.742188 L 88.613281 82.742188 C 89.027344 82.742188 89.363281 83.078125 89.363281 83.492188 Z M 90.722656 78.5 L 79.117188 78.5 C 76.351562 78.5 75.066406 79.769531 75.066406 82.554688 L 75.066406 87.964844 C 75.066406 90.742188 76.363281 92.019531 79.117188 92.019531 L 90.722656 92.019531 C 93.488281 92.019531 94.773438 90.742188 94.773438 87.964844 L 94.773438 82.554688 C 94.773438 79.769531 93.476562 78.5 90.722656 78.5 "/><path d="M 118.527344 88.8125 C 118.527344 91.054688 119.511719 92.019531 121.734375 92.019531 L 135.277344 92.019531 C 137.5 92.019531 138.484375 91.054688 138.484375 88.8125 L 138.484375 86.882812 C 138.484375 84.660156 137.519531 83.753906 135.277344 83.675781 L 124.800781 83.25 C 124.320312 83.230469 124.183594 83.113281 124.183594 82.632812 L 124.183594 82.398438 C 124.183594 81.917969 124.320312 81.78125 124.800781 81.78125 L 132.402344 81.78125 C 132.886719 81.78125 133.019531 81.917969 133.019531 82.398438 L 133.019531 82.753906 L 138.238281 82.753906 L 138.238281 81.703125 C 138.238281 79.460938 137.253906 78.496094 135.03125 78.496094 L 121.980469 78.496094 C 119.757812 78.496094 118.773438 79.460938 118.773438 81.703125 L 118.773438 83.480469 C 118.773438 85.703125 119.742188 86.609375 121.980469 86.6875 L 132.457031 87.113281 C 132.941406 87.132812 133.074219 87.246094 133.074219 87.730469 L 133.074219 88.117188 C 133.074219 88.601562 132.941406 88.734375 132.457031 88.734375 L 124.363281 88.734375 C 123.878906 88.734375 123.746094 88.601562 123.746094 88.117188 L 123.746094 87.78125 L 118.527344 87.78125 Z M 118.527344 88.8125 "/><path d="M 140.414062 78.496094 L 140.414062 82.753906 L 147.566406 82.753906 L 147.566406 92.023438 L 152.976562 92.023438 L 152.976562 82.753906 L 160.125 82.753906 L 160.125 78.496094 Z M 140.414062 78.496094 "/><path d="M 167.464844 86.726562 L 179.835938 86.726562 L 179.835938 83.632812 L 167.464844 83.632812 L 167.464844 82.316406 L 181.769531 82.316406 L 181.769531 78.496094 L 162.058594 78.496094 L 162.058594 92.019531 L 181.769531 92.019531 L 181.769531 88.195312 L 167.46875 88.195312 Z M 167.464844 86.726562 "/><path d="M 198.613281 86.207031 L 188.761719 78.496094 L 184.125 78.496094 L 184.125 92.019531 L 189.34375 92.019531 L 189.34375 84.175781 L 199.390625 92.019531 L 203.835938 92.019531 L 203.835938 78.496094 L 198.617188 78.496094 Z M 198.613281 86.207031 "/><path d="M 220.492188 83.832031 L 220.492188 86.6875 C 220.558594 87.207031 220.191406 87.695312 219.671875 87.765625 C 219.582031 87.773438 219.492188 87.773438 219.414062 87.765625 L 211.59375 87.765625 L 211.59375 82.742188 L 219.414062 82.742188 C 219.929688 82.671875 220.421875 83.042969 220.492188 83.570312 C 220.5 83.652344 220.5 83.742188 220.492188 83.832031 M 220.878906 78.5 L 206.191406 78.5 L 206.191406 92.019531 L 220.878906 92.019531 C 224.125 92.019531 225.902344 90.261719 225.902344 86.996094 L 225.902344 83.523438 C 225.902344 80.257812 224.125 78.5 220.878906 78.5 "/><path d="M 242.132812 87.027344 C 242.132812 87.441406 241.796875 87.777344 241.382812 87.777344 L 233.984375 87.765625 C 233.570312 87.765625 233.234375 87.429688 233.234375 87.015625 L 233.234375 83.492188 C 233.234375 83.078125 233.570312 82.742188 233.984375 82.742188 L 241.382812 82.742188 C 241.796875 82.742188 242.132812 83.078125 242.132812 83.492188 Z M 243.480469 78.5 L 231.886719 78.5 C 229.121094 78.5 227.835938 79.769531 227.835938 82.554688 L 227.835938 87.964844 C 227.835938 90.742188 229.132812 92.019531 231.886719 92.019531 L 243.480469 92.019531 C 246.246094 92.019531 247.542969 90.742188 247.542969 87.964844 L 247.542969 82.554688 C 247.542969 79.769531 246.246094 78.5 243.480469 78.5 "/><path d="M 264.199219 84.914062 C 264.199219 85.328125 263.863281 85.660156 263.449219 85.660156 L 255.3125 85.660156 L 255.3125 82.753906 L 263.449219 82.753906 C 263.863281 82.753906 264.199219 83.089844 264.199219 83.503906 Z M 266.496094 89.496094 C 268.664062 89.335938 269.609375 88.238281 269.609375 85.839844 L 269.609375 82.164062 C 269.609375 79.597656 268.484375 78.5 265.9375 78.5 L 249.902344 78.5 L 249.902344 92.019531 L 255.3125 92.019531 L 255.3125 89.90625 L 260.375 89.90625 L 262.101562 92.019531 L 268.621094 92.019531 Z M 266.496094 89.496094 "/><path d="M 286.226562 84.914062 C 286.226562 85.328125 285.890625 85.660156 285.476562 85.660156 L 277.339844 85.660156 L 277.339844 82.753906 L 285.476562 82.753906 C 285.890625 82.753906 286.226562 83.089844 286.226562 83.503906 Z M 287.964844 78.5 L 271.925781 78.5 L 271.925781 92.019531 L 277.339844 92.019531 L 277.339844 89.90625 L 287.964844 89.90625 C 290.519531 89.90625 291.636719 88.808594 291.636719 86.230469 L 291.636719 82.164062 C 291.636719 79.597656 290.519531 78.5 287.964844 78.5 "/><path d="M 295.5 80.53125 L 296 80.53125 C 296.253906 80.53125 296.378906 80.425781 296.378906 80.210938 C 296.378906 79.996094 296.253906 79.886719 296 79.886719 L 295.5 79.886719 Z M 296.820312 81.707031 L 296.445312 81.707031 L 296 80.882812 L 295.5 80.882812 L 295.5 81.707031 L 295.148438 81.707031 L 295.148438 79.535156 L 295.976562 79.535156 C 296.191406 79.535156 296.367188 79.597656 296.5 79.726562 C 296.636719 79.855469 296.703125 80.019531 296.703125 80.210938 C 296.703125 80.339844 296.667969 80.457031 296.601562 80.550781 C 296.53125 80.648438 296.464844 80.714844 296.398438 80.75 L 296.292969 80.796875 Z M 294.625 81.878906 C 294.960938 82.214844 295.378906 82.382812 295.882812 82.382812 C 296.382812 82.382812 296.800781 82.214844 297.136719 81.878906 C 297.476562 81.539062 297.644531 81.121094 297.644531 80.621094 C 297.644531 80.121094 297.476562 79.703125 297.136719 79.367188 C 296.800781 79.03125 296.382812 78.863281 295.882812 78.863281 C 295.378906 78.863281 294.960938 79.03125 294.625 79.367188 C 294.289062 79.703125 294.121094 80.121094 294.121094 80.621094 C 294.121094 81.121094 294.289062 81.539062 294.625 81.878906 M 297.402344 82.117188 C 296.984375 82.527344 296.480469 82.734375 295.882812 82.734375 C 295.285156 82.734375 294.777344 82.527344 294.363281 82.117188 C 293.949219 81.707031 293.742188 81.207031 293.742188 80.621094 C 293.742188 80.035156 293.949219 79.535156 294.363281 79.125 C 294.777344 78.714844 295.285156 78.507812 295.882812 78.507812 C 296.480469 78.507812 296.984375 78.714844 297.402344 79.125 C 297.816406 79.535156 298.023438 80.035156 298.023438 80.621094 C 298.023438 81.207031 297.816406 81.707031 297.402344 82.117188 "/></g></svg><span>Verkoop</span></h1><span class="sync" id="sync"></span>
+    <div class="acct"><button class="btn s g" id="inst" data-a="install" hidden>Installeer app</button><button class="btn s g" data-a="team">Team</button><button class="btn s g" data-a="logout">Uitloggen</button></div></div>
+  <nav class="tabs" id="tabs">
+    <a href="#voorraad" data-v="voorraad">Voorraad <span class="n" id="n1"></span></a>
+    <a href="#poetser" data-v="poetser">Poetser <span class="n" id="n2"></span></a>
+    <a href="#uitdeuk" data-v="uitdeuk">Uitdeuk <span class="n" id="n3"></span></a>
+  </nav>
+</header>
+<main id="main"><p class="note">Laden…</p></main>
+<dialog id="dlg"><form class="f" id="frm"></form></dialog>
+<footer class="foot"><div><strong>Oostendorp Ommen · Verkoop</strong><span>Balkerweg 10, Ommen</span><span>0529 - 45 36 59</span><span id="who"></span></div></footer>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
