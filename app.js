@@ -58,16 +58,16 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && me
 /* ---------- views ---------- */
 function vVoorraad() {
   const q = S.q.toLowerCase();
-  let L = S.cars.filter(c => S.f === 'alle' ? c.online !== false : S.f === 'online' ? c.bron === 'advertentie' && c.online !== false : S.f === 'hand' ? c.bron !== 'advertentie' : c.online === false);
+  let L = S.f === 'verborgen' ? S.cars.filter(c => c.verborgen) : S.cars.filter(c => !c.verborgen).filter(c => S.f === 'alle' ? c.online !== false : S.f === 'online' ? c.bron === 'advertentie' && c.online !== false : S.f === 'hand' ? c.bron !== 'advertentie' : c.online === false);
   if (q) L = L.filter(c => [c.merk, c.model, c.uitvoering, c.kenteken, c.kleur, c.jaar].join(' ').toLowerCase().includes(q));
   L.sort((a, b) => cName(a).localeCompare(cName(b)) || (a.km || 0) - (b.km || 0));
-  const F = [['alle', 'In voorraad'], ['online', 'Online'], ['hand', 'Handmatig'], ['off', 'Offline / verkocht']];
+  const F = [['alle', 'In voorraad'], ['online', 'Online'], ['hand', 'Handmatig'], ['off', 'Offline / verkocht'], ['verborgen', 'Verwijderd']];
   return `<div class="bar"><h2>Voorraad</h2>
   <input type="search" id="q" placeholder="Zoek merk, model, kenteken, kleur…" value="${esc(S.q)}" aria-label="Zoeken">
   <button class="btn" data-a="newcar">Auto toevoegen</button>
   <div class="chips">${F.map(([k, t]) => `<button class="chip" data-f="${k}" aria-pressed="${S.f === k}">${t}</button>`).join('')}</div></div>
   ${L.length ? `<div class="grid">${L.map(cCard).join('')}</div>` : `<div class="empty">${S.cars.length ? 'Geen auto’s gevonden met dit filter.' : 'Nog geen auto’s. De auto’s van oostendorpommen.nl worden automatisch ingeladen; je kunt ook zelf een auto toevoegen.'}</div>`}
-  <p class="note">${S.cars.filter(c => c.online !== false).length} auto’s in voorraad · ${S.cars.filter(c => c.bron !== 'advertentie').length} handmatig toegevoegd</p>`;
+  <p class="note">${S.cars.filter(c => c.online !== false && !c.verborgen).length} auto’s in voorraad · ${S.cars.filter(c => c.bron !== 'advertentie').length} handmatig toegevoegd</p>`;
 }
 function cCard(c) {
   const p = openJobs(S.poets, c.id), d = openJobs(S.deuk, c.id);
@@ -79,7 +79,7 @@ function cCard(c) {
   <div class="row">${c.bron !== 'advertentie' ? '<span class="tag">Handmatig</span>' : ''}${c.online === false && !foto ? `<span class="tag k">${c.verkocht ? 'Verkocht' : 'Offline'}</span>` : ''}
   ${p.length ? `<span class="tag r">Poetser: ${esc(PST.find(s => s[0] === p[0].status)?.[1] || '')}</span>` : ''}${d.length ? '<span class="tag r">Restyler</span>' : ''}</div>
   ${c.notitie ? `<div class="note">${esc(c.notitie)}</div>` : ''}</div>
-  <div class="acts">${plate(c.kenteken, 'big')}<button class="btn s g" data-a="poets" data-id="${esc(c.id)}">Poetser</button><button class="btn s g" data-a="deuk" data-id="${esc(c.id)}">Restyler</button><details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="editcar" data-id="${esc(c.id)}">Bewerken</button>${/^https:\/\//.test(c.url || '') ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Bekijk op website</a>` : ''}</div></details></div></article>`;
+  <div class="acts">${plate(c.kenteken, 'big')}<button class="btn s g" data-a="poets" data-id="${esc(c.id)}">Poetser</button><button class="btn s g" data-a="deuk" data-id="${esc(c.id)}">Restyler</button><details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="editcar" data-id="${esc(c.id)}">Bewerken</button>${/^https:\/\//.test(c.url || '') ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Bekijk op website</a>` : ''}${c.verborgen ? `<button data-a="unhidecar" data-id="${esc(c.id)}">Terugzetten in voorraad</button>` : `<button class="rm" data-a="hidecar" data-id="${esc(c.id)}">Verwijderen</button>`}</div></details></div></article>`;
 }
 function vPoets() {
   const open = S.poets.filter(j => j.status !== 'klaar'), done = S.poets.filter(j => j.status === 'klaar');
@@ -126,7 +126,7 @@ function render() {
   const view = ['voorraad', 'poetser', 'uitdeuk'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'voorraad';
   document.querySelectorAll('#tabs a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === view));
   const np = S.poets.filter(j => j.status !== 'klaar').length, nd = S.deuk.filter(j => j.status !== 'klaar').length;
-  $('#n1').textContent = S.cars.filter(c => c.online !== false).length; $('#n2').textContent = np; $('#n3').textContent = nd;
+  $('#n1').textContent = S.cars.filter(c => c.online !== false && !c.verborgen).length; $('#n2').textContent = np; $('#n3').textContent = nd;
   $('#n2').hidden = !np; $('#n3').hidden = !nd;
   const focus = document.activeElement?.id === 'q', pos = focus ? $('#q').selectionStart : 0;
   $('#main').innerHTML = view === 'poetser' ? vPoets() : view === 'uitdeuk' ? vDeuk() : vVoorraad();
@@ -145,7 +145,7 @@ function modal(html, save, delFn, saveTxt = 'Opslaan') {
 frm.addEventListener('submit', e => { e.preventDefault(); const d = Object.fromEntries(new FormData(frm)); dlg.close(); cur?.save?.(d) });
 const fv = (n, v) => { const el = frm.elements[n]; if (el && v != null) el.value = v };
 const carOpts = sel => {
-  const L = S.cars.filter(c => c.online !== false || c.id === sel).sort((a, b) => cName(a).localeCompare(cName(b)));
+  const L = S.cars.filter(c => (c.online !== false && !c.verborgen) || c.id === sel).sort((a, b) => cName(a).localeCompare(cName(b)));
   return '<option value="">— kies een auto —</option>' + L.map(c => `<option value="${esc(c.id)}">${esc([cShort(c), eur(c.prijs)].filter(Boolean).join(' · '))}</option>`).join('');
 };
 const num = v => { const d = String(v ?? '').replace(/\D/g, ''); return d ? Number(d) : null };
@@ -215,7 +215,7 @@ function teamForm() {
 }
 
 /* ---------- events ---------- */
-document.addEventListener('click', e => { document.querySelectorAll('details.menu[open]').forEach(d => { if (!d.contains(e.target) || (e.target.closest('.mn') && !(e.target.closest('[data-a=delitem]') && !e.target.closest('[data-a=delitem]').dataset.sure))) d.open = false }) });
+document.addEventListener('click', e => { document.querySelectorAll('details.menu[open]').forEach(d => { if (!d.contains(e.target) || (e.target.closest('.mn') && !(e.target.closest('.rm') && !e.target.closest('.rm').dataset.sure))) d.open = false }) });
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-a],[data-f]'); if (!b) return;
   if (b.dataset.f) { S.f = b.dataset.f; return render() }
@@ -234,6 +234,8 @@ document.addEventListener('click', async e => {
   else if (a === 'install') install();
   else if (a === 'tick') { const j = coll.find(x => x.id === id); if (j) { j.status = j.status === 'klaar' ? (col === 'poets' ? 'wacht' : 'wegbrengen') : 'klaar'; render(); w(upd(col, id, { status: j.status })) } }
   else if (a === 'st') { const j = coll.find(x => x.id === id); if (j && j.status !== b.dataset.s) { j.status = b.dataset.s; render(); w(upd(col, id, { status: j.status })) } }
+  else if (a === 'hidecar') { if (b.dataset.sure) { const c = carById(id); const ok = c && c.bron !== 'advertentie' ? await w(del('cars', id), 'Auto verwijderd') : await w(upd('cars', id, { verborgen: true }), 'Auto verwijderd; komt niet terug bij de sync'); if (ok) { await load('cars'); render() } } else { b.dataset.sure = 1; b.textContent = 'Zeker weten? Klik nogmaals' } }
+  else if (a === 'unhidecar') { if (await w(upd('cars', id, { verborgen: false }), 'Terug in de voorraad')) { await load('cars'); render() } }
   else if (a === 'delitem') { if (b.dataset.sure) { const t = b.dataset.t; if (await w(del(t, id), 'Verwijderd')) { await load(t); render() } } else { b.dataset.sure = 1; b.textContent = 'Zeker weten? Klik nogmaals' } }
   else if (a === 'clean') { if (b.dataset.sure) { const ok = await w(sb.from(col).delete().eq('status', 'klaar'), 'Opgeruimd'); if (ok) { await load(col); render() } } else { b.dataset.sure = 1; b.textContent = 'Klik nogmaals om te verwijderen' } }
 });
