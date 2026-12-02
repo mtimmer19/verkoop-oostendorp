@@ -6,7 +6,7 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = n => n ? '€ ' + Number(n).toLocaleString('nl-NL', { maximumFractionDigits: 0 }) : '';
 const km = n => (n || n === 0) && n !== '' ? Number(n).toLocaleString('nl-NL') + ' km' : '';
-const S = { cars: [], poets: [], deuk: [], restylers: [], toegang: [], sync: null, q: '', f: 'alle' };
+const S = { cars: [], poets: [], deuk: [], restylers: [], toegang: [], sync: null, q: '', f: 'alle', s: (() => { try { return localStorage.getItem('sorteer') || 'naam' } catch { return 'naam' } })() };
 const DOEL = ['Afleverklaar', 'Fotoklaar', 'Showroomklaar'];
 const PRIO = [['hoog', 'Hoog', 'var(--danger)'], ['normaal', 'Normaal', 'var(--text)'], ['laag', 'Laag', 'var(--text-muted)']];
 const PST = [['wacht', 'Wacht'], ['bij', 'Bij poetser'], ['klaar', 'Klaar']];
@@ -75,12 +75,18 @@ function vVoorraad() {
   const q = S.q.toLowerCase().replace(/[-‐–]/g, '').trim();
   let L = S.f === 'verborgen' ? S.cars.filter(c => c.verborgen) : S.f === 'accu' ? S.cars.filter(c => { const a = accu(c); return a && a.left <= 5 }) : S.cars.filter(c => !c.verborgen).filter(c => S.f === 'alle' ? c.online !== false : S.f === 'online' ? c.bron === 'advertentie' && c.online !== false : S.f === 'hand' ? c.bron !== 'advertentie' : c.online === false);
   if (q) L = L.filter(c => [c.merk, c.model, c.uitvoering, c.kenteken, c.kleur, c.jaar].join(' ').toLowerCase().replace(/[-‐–]/g, '').includes(q));
-  L.sort(S.f === 'accu' ? (a, b) => accu(a).left - accu(b).left : (a, b) => cName(a).localeCompare(cName(b)) || (a.km || 0) - (b.km || 0));
+  const nm = (a, b) => cName(a).localeCompare(cName(b)) || (a.km || 0) - (b.km || 0);
+  const num = (f, r) => (a, b) => { const x = f(a), y = f(b); return x == null && y == null ? nm(a, b) : x == null ? 1 : y == null ? -1 : (r ? y - x : x - y) || nm(a, b) };
+  const accuLeft = c => accu(c)?.left ?? null;
+  const SRT = { naam: nm, nieuw: (a, b) => String(b.toegevoegd || '').localeCompare(String(a.toegevoegd || '')) || nm(a, b), 'accu-laag': num(accuLeft), 'accu-hoog': num(accuLeft, 1), 'prijs-op': num(c => c.prijs), 'prijs-af': num(c => c.prijs, 1), 'km-op': num(c => c.km), 'km-af': num(c => c.km, 1) };
+  L.sort(S.f === 'accu' && S.s === 'naam' ? num(accuLeft) : SRT[S.s] || nm);
+  const SO = [['naam', 'Merk A–Z'], ['nieuw', 'Nieuwst binnen'], ['accu-laag', 'Accu: eerst laden'], ['accu-hoog', 'Accu: langst vol'], ['prijs-op', 'Prijs: laag → hoog'], ['prijs-af', 'Prijs: hoog → laag'], ['km-op', 'Km-stand: laag → hoog'], ['km-af', 'Km-stand: hoog → laag']];
   const F = [['alle', 'In voorraad'], ['online', 'Online'], ['hand', 'Handmatig'], ['off', 'Offline / verkocht'], ['verborgen', 'Verwijderd']];
   const due = accuDue().length;
   return `<div class="bar"><h2>Voorraad</h2>
   <input type="search" id="q" placeholder="Zoek merk, model, kenteken, kleur…" value="${esc(S.q)}" aria-label="Zoeken">
-  <button class="btn plus" data-a="newcar">Auto toevoegen</button>
+  <button class="btn plus ic" data-a="newcar" aria-label="Auto toevoegen" title="Auto toevoegen"></button>
+  <details class="menu fl"><summary class="btn g dd${S.s !== 'naam' ? ' on' : ''}" title="Sorteer: ${esc((SO.find(o => o[0] === S.s) || SO[0])[1])}">Sorteer</summary><div class="mn">${SO.map(([k, t]) => `<button data-sort="${k}" aria-pressed="${S.s === k}">${t}</button>`).join('')}</div></details>
   <details class="menu fl"><summary class="btn g dd${S.f !== 'alle' ? ' on' : ''}" title="Filter: ${esc((F.find(f => f[0] === S.f) || F[0])[1])}">Filter</summary><div class="mn">${F.map(([k, t]) => `<button data-f="${k}" aria-pressed="${S.f === k}">${t}</button>`).join('')}</div></details></div>
   ${due ? `<a class="alert" href="#accu" style="text-decoration:none"><span class="bat" aria-hidden="true"></span><span><strong>${due} auto${due > 1 ? '’s moeten' : ' moet'} aan de acculader</strong><span class="js">Bekijk in 12V management</span></span></a>` : ''}
   ${S.f === 'accu' ? '<p class="note" style="margin:-10px 0 20px">Auto’s waarvan de accu nu of binnen 5 dagen geladen moet worden. Na het laden: tik op het accu-label en kies “Net opgeladen”.</p>' : ''}
@@ -361,8 +367,9 @@ document.addEventListener('click', e => { document.querySelectorAll('details.men
 // Filtermenu: openklappen naar de kant waar ruimte is (op smalle schermen)
 document.addEventListener('toggle', e => { const d = e.target; if (!d.matches?.('details.fl') || !d.open) return; const m = d.querySelector('.mn'); m.style.left = m.style.right = ''; if (m.getBoundingClientRect().left < 8) { m.style.left = '0'; m.style.right = 'auto' } }, true);
 document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-a],[data-f]'); if (!b) return;
+  const b = e.target.closest('[data-a],[data-f],[data-sort]'); if (!b) return;
   if (b.dataset.f) { S.f = b.dataset.f; return render() }
+  if (b.dataset.sort) { S.s = b.dataset.sort; try { localStorage.setItem('sorteer', S.s) } catch { } return render() }
   const a = b.dataset.a, id = b.dataset.id, col = b.dataset.c, coll = col === 'poets' ? S.poets : S.deuk;
   if (a === 'newcar') carForm();
   else if (a === 'editcar') carForm(carById(id));
