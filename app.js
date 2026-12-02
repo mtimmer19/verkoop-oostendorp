@@ -7,7 +7,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const eur = n => n ? '€ ' + Number(n).toLocaleString('nl-NL', { maximumFractionDigits: 0 }) : '';
 const km = n => (n || n === 0) && n !== '' ? Number(n).toLocaleString('nl-NL') + ' km' : '';
 const S = { cars: [], poets: [], deuk: [], restylers: [], toegang: [], sync: null, q: '', f: 'alle' };
-const DOEL = ['Afleverklaar', 'Showroomklaar', 'Fotoklaar (advertentie)', 'Proefrit', 'Interieur reinigen', 'Polijsten / lak', 'Anders'];
+const DOEL = ['Afleverklaar', 'Fotoklaar', 'Showroomklaar'];
 const PRIO = [['hoog', 'Hoog', 'var(--danger)'], ['normaal', 'Normaal', 'var(--text)'], ['laag', 'Laag', 'var(--text-muted)']];
 const PST = [['wacht', 'Wacht'], ['bij', 'Bij poetser'], ['klaar', 'Klaar']];
 const DST = [['wegbrengen', 'Nog wegbrengen'], ['bij', 'Bij restyler'], ['klaar', 'Klaar / terug']];
