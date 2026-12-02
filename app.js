@@ -64,8 +64,8 @@ function vVoorraad() {
   const F = [['alle', 'In voorraad'], ['online', 'Online'], ['hand', 'Handmatig'], ['off', 'Offline / verkocht'], ['verborgen', 'Verwijderd']];
   return `<div class="bar"><h2>Voorraad</h2>
   <input type="search" id="q" placeholder="Zoek merk, model, kenteken, kleur…" value="${esc(S.q)}" aria-label="Zoeken">
-  <button class="btn" data-a="newcar">Auto toevoegen</button>
-  <div class="chips">${F.map(([k, t]) => `<button class="chip" data-f="${k}" aria-pressed="${S.f === k}">${t}</button>`).join('')}</div></div>
+  <button class="btn plus" data-a="newcar">Auto toevoegen</button>
+  <details class="menu fl"><summary class="btn g dd${S.f !== 'alle' ? ' on' : ''}" title="Filter: ${esc((F.find(f => f[0] === S.f) || F[0])[1])}">Filter</summary><div class="mn">${F.map(([k, t]) => `<button data-f="${k}" aria-pressed="${S.f === k}">${t}</button>`).join('')}</div></details></div>
   ${L.length ? `<div class="grid">${L.map(cCard).join('')}</div>` : `<div class="empty">${S.cars.length ? 'Geen auto’s gevonden met dit filter.' : 'Nog geen auto’s. De auto’s van oostendorpommen.nl worden automatisch ingeladen; je kunt ook zelf een auto toevoegen.'}</div>`}
   <p class="note">${S.cars.filter(c => c.online !== false && !c.verborgen).length} auto’s in voorraad · ${S.cars.filter(c => c.bron !== 'advertentie').length} handmatig toegevoegd</p>`;
 }
@@ -216,6 +216,8 @@ function teamForm() {
 
 /* ---------- events ---------- */
 document.addEventListener('click', e => { document.querySelectorAll('details.menu[open]').forEach(d => { if (!d.contains(e.target) || (e.target.closest('.mn') && !(e.target.closest('.rm') && !e.target.closest('.rm').dataset.sure))) d.open = false }) });
+// Filtermenu: openklappen naar de kant waar ruimte is (op smalle schermen)
+document.addEventListener('toggle', e => { const d = e.target; if (!d.matches?.('details.fl') || !d.open) return; const m = d.querySelector('.mn'); m.style.left = m.style.right = ''; if (m.getBoundingClientRect().left < 8) { m.style.left = '0'; m.style.right = 'auto' } }, true);
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-a],[data-f]'); if (!b) return;
   if (b.dataset.f) { S.f = b.dataset.f; return render() }
