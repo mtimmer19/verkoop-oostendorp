@@ -171,7 +171,7 @@ function poetsForm(j, carId) {
   <label class="w">Of omschrijf (auto staat nog niet in voorraad)<input name="car_label" placeholder="Bijv. inruil Golf 7 grijs, 12-ABC-3"></label>
   <label>Doel<select name="doel">${DOEL.map(x => `<option>${x}</option>`).join('')}</select></label>
   <label>Klaar vóór<input type="date" name="datum"></label>
-  <label class="w">Toelichting<input name="tekst" placeholder="Bijv. aflevering zaterdag 10:00, hondenharen achterbank"></label>
+  <label class="w">Toelichting<input name="tekst" placeholder="Bijv. buitenkant compleet, binnenkant nalopen"></label>
   <div class="w"><div class="lab">Prioriteit</div><div class="radio">${PRIO.map(([k, t]) => `<label><input type="radio" name="prio" value="${k}"${(j?.prio || 'normaal') === k ? ' checked' : ''}> ${t}</label>`).join('')}</div></div>
   <label class="w">Status<select name="status">${PST.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>`, async d => {
     if (!d.car_id && !d.car_label.trim()) return toast('Kies een auto of typ een omschrijving');
