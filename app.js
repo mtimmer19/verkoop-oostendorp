@@ -122,7 +122,7 @@ function pJob(j) {
 function vDeuk() {
   const open = [...S.deuk].sort((a, b) => (a.datum || '9').localeCompare(b.datum || '9') || String(a.gemaakt).localeCompare(String(b.gemaakt)));
   return `<div class="bar"><h2>Restyler</h2><button class="btn" data-a="deuk">Auto naar restyler</button>${open.length ? `<button class="btn g print" data-a="deukprint">Printen / PDF</button><button class="btn g bin" data-a="deukalles">Verwijder lijst</button>` : ''}</div>
-  <p class="note" style="margin:-10px 0 20px">Auto’s waar de uitdeuker naar moet kijken. Is hij geweest en is de auto klaar? Tik op <strong>Klaar, van de lijst</strong>.</p>
+  <p class="note" style="margin:-10px 0 20px">Auto’s waar de uitdeuker naar moet kijken. Eén auto weghalen? Tik op <strong>⋯</strong> en kies <strong>Verwijderen</strong>.</p>
   ${open.length ? `<div class="list">${open.map(dJob).join('')}</div>` : '<div class="empty">Geen auto’s voor de uitdeuker.</div>'}`;
 }
 function dJob(j) {
@@ -130,7 +130,7 @@ function dJob(j) {
   return `<div class="job" style="--bl:var(--primary)">
   ${jPic(j)}
   <div class="jb">${jHead(j)}${(j.delen || []).length ? `<div class="jsch">${carSvg(j.delen, false)}<ul class="dlist">${j.delen.map(id => `<li><strong>${esc(deelNaam(id))}</strong>${j.toel?.[id] ? `<span>${esc(j.toel[id])}</span>` : ''}</li>`).join('')}</ul></div>` : ''}${j.schade ? `<p class="jtx">${esc(j.schade)}</p>` : ''}${meta ? `<div class="jm">${meta}</div>` : ''}</div>
-  <div class="jr"><button class="btn s klaar" data-a="delitem" data-t="deuk" data-id="${esc(j.id)}">Klaar, van de lijst</button>${jMenu('deuk', j.id)}</div></div>`;
+  <div class="jr">${jMenu('deuk', j.id)}</div></div>`;
 }
 
 function render() {
