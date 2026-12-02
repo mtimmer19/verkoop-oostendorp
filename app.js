@@ -350,6 +350,7 @@ document.addEventListener('click', async e => {
     modal(`<h2>Lijst verwijderen?</h2><p class="w" style="margin:0">Weet je zeker dat je <strong>alle ${n} auto${n > 1 ? '’s' : ''}</strong> van de restylerlijst wilt halen? Dit kun je niet ongedaan maken.</p>`, async () => {
       if (await w(sb.from('deuk').delete().not('id', 'is', null), 'Restylerlijst is leeg')) { await load('deuk'); render() }
     }, null, 'Ja, verwijder lijst');
+    frm.querySelector('.ft .btn:last-child').classList.add('rood', 'bin');
   }
   else if (a === 'newrest') restForm();
   else if (a === 'editrest') restForm(S.restylers.find(r => r.id === id));
