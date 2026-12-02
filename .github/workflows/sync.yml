@@ -1,0 +1,36 @@
+name: Voorraad sync
+
+on:
+  schedule:
+    # Ma t/m za om ca. 7:45, 10:45, 13:45 en 19:45 (Nederlandse wintertijd; GitHub rekent in UTC)
+    - cron: '45 6,9,12,18 * * 1-6'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Installeren
+        working-directory: sync
+        run: npm install --no-audit --no-fund
+      - name: Advertenties ophalen en voorraad bijwerken
+        working-directory: sync
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: node sync.mjs
+      - name: Automatische sync actief houden
+        # GitHub zet geplande taken uit na 60 dagen zonder wijzigingen in de repository; dit houdt hem aan.
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/sync.yml/enable" || true
