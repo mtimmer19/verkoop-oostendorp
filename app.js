@@ -85,7 +85,7 @@ function vVoorraad() {
   const due = accuDue().length;
   return `<div class="bar"><h2>Voorraad</h2>
   <input type="search" id="q" placeholder="Zoek merk, model, kenteken, kleur…" value="${esc(S.q)}" aria-label="Zoeken">
-  <button class="btn plus ic" data-a="newcar" aria-label="Auto toevoegen" title="Auto toevoegen"></button>
+  <button class="btn plus ic" data-a="newcar" aria-label="Zelf auto toevoegen"><span class="lt">Zelf auto toevoegen</span></button>
   <details class="menu fl"><summary class="btn g dd${S.s !== 'naam' ? ' on' : ''}" title="Sorteer: ${esc((SO.find(o => o[0] === S.s) || SO[0])[1])}">Sorteer</summary><div class="mn">${SO.map(([k, t]) => `<button data-sort="${k}" aria-pressed="${S.s === k}">${t}</button>`).join('')}</div></details>
   <details class="menu fl"><summary class="btn g dd${S.f !== 'alle' ? ' on' : ''}" title="Filter: ${esc((F.find(f => f[0] === S.f) || F[0])[1])}">Filter</summary><div class="mn">${F.map(([k, t]) => `<button data-f="${k}" aria-pressed="${S.f === k}">${t}</button>`).join('')}</div></details></div>
   ${due ? `<a class="alert" href="#accu" style="text-decoration:none"><span class="bat" aria-hidden="true"></span><span><strong>${due} auto${due > 1 ? '’s moeten' : ' moet'} aan de acculader</strong><span class="js">Bekijk in 12V management</span></span></a>` : ''}

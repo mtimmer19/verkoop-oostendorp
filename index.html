@@ -49,7 +49,15 @@ main{max-width:calc(1240px + 2 * max(4vw,16px));width:100%;margin:0 auto;padding
 input[type=search],.f input,.f select,.f textarea{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--background);min-height:48px}
 input:focus,select:focus,textarea:focus{border-color:var(--primary)}
 .bar input[type=search]{flex:1 1 240px;width:auto}
-.btn.ic{padding:0;width:52px;flex:none}.btn.plus.ic::before{width:16px;height:16px}@media(max-width:600px){.btn.ic{width:46px}}
+.bar{--h:52px}.bar input[type=search]{height:var(--h);min-height:var(--h)}
+.bar>.btn,.bar .menu.fl>summary{height:var(--h);min-height:var(--h);box-sizing:border-box}
+.bar .menu.fl>summary{width:150px}
+.btn.ic{flex:none;gap:0;padding:0 17px;overflow:hidden;transition:background-color .5s var(--ease),border-color .5s var(--ease),box-shadow .3s var(--ease)}
+.btn.plus.ic::before{width:16px;height:16px}
+.btn.ic .lt{display:inline-block;max-width:0;opacity:0;margin-left:0;overflow:hidden;white-space:nowrap;transition:max-width .4s var(--ease),opacity .25s var(--ease),margin-left .4s var(--ease)}
+@media(hover:hover){.btn.ic:hover .lt{max-width:260px;opacity:1;margin-left:10px}}
+.btn.ic:focus-visible .lt{max-width:260px;opacity:1;margin-left:10px}
+@media(max-width:600px){.bar{--h:46px}.btn.ic{padding:0 14px}.bar input[type=search]{flex:1 1 calc(100% - var(--h) - 10px);min-width:0}.bar .menu.fl{flex:1 1 calc(50% - 5px)}.bar .menu.fl>summary{width:100%;min-width:0}}
 .chips{display:flex;gap:10px;flex-wrap:wrap}
 .chip{border:1px solid var(--border);background:var(--background);border-radius:var(--radius-sm);padding:5px 12px;min-height:40px;font-size:15px;font-weight:500;transition:border-color .5s var(--ease),color .5s var(--ease)}
 .chip:hover{border-color:var(--primary);color:var(--primary)}
