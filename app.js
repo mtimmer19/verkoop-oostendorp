@@ -79,8 +79,7 @@ function cCard(c) {
   <div class="row">${c.bron !== 'advertentie' ? '<span class="tag">Handmatig</span>' : ''}${c.online === false && !foto ? `<span class="tag k">${c.verkocht ? 'Verkocht' : 'Offline'}</span>` : ''}
   ${p.length ? `<span class="tag r">Poetser: ${esc(PST.find(s => s[0] === p[0].status)?.[1] || '')}</span>` : ''}${d.length ? '<span class="tag r">Restyler</span>' : ''}</div>
   ${c.notitie ? `<div class="note">${esc(c.notitie)}</div>` : ''}</div>
-  <div class="acts">${plate(c.kenteken, 'big')}<button class="btn s g" data-a="poets" data-id="${esc(c.id)}">Poetser</button><button class="btn s g" data-a="deuk" data-id="${esc(c.id)}">Restyler</button><button class="btn s g more" data-a="editcar" data-id="${esc(c.id)}" aria-label="Bewerken" title="Bewerken">⋯</button>
-  ${/^https:\/\//.test(c.url || '') ? `<a class="btn s g" href="${esc(c.url)}" target="_blank" rel="noopener">Op de website</a>` : ''}</div></article>`;
+  <div class="acts">${plate(c.kenteken, 'big')}<button class="btn s g" data-a="poets" data-id="${esc(c.id)}">Poetser</button><button class="btn s g" data-a="deuk" data-id="${esc(c.id)}">Restyler</button><details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="editcar" data-id="${esc(c.id)}">Bewerken</button>${/^https:\/\//.test(c.url || '') ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Bekijk op website</a>` : ''}</div></details></div></article>`;
 }
 function vPoets() {
   const open = S.poets.filter(j => j.status !== 'klaar'), done = S.poets.filter(j => j.status === 'klaar');
@@ -216,6 +215,7 @@ function teamForm() {
 }
 
 /* ---------- events ---------- */
+document.addEventListener('click', e => { document.querySelectorAll('details.menu[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.mn')) d.open = false }) });
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-a],[data-f]'); if (!b) return;
   if (b.dataset.f) { S.f = b.dataset.f; return render() }
