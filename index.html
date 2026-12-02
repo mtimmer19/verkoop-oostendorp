@@ -155,6 +155,16 @@ body.uit .tabs,body.uit .acct,body.uit #sync{display:none}
 .alert{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:var(--background);border:1px solid var(--border);border-left:5px solid var(--danger);border-radius:var(--radius-sm);padding:14px 18px;margin:-5px 0 25px;color:var(--text);transition:border-color .5s var(--ease)}.alert:hover{border-color:var(--danger)}.alert>span:last-child{display:flex;flex-direction:column;gap:2px}.alert .bat{color:var(--danger);width:22px;height:12px}.alert .bat::before{display:none}
 .accuinfo{margin:0;padding:12px 14px;border-left:5px solid var(--text);background:var(--background-accent);border-radius:var(--radius-sm)}.accuinfo.bijna{border-left-color:#e0b000}.accuinfo.nu{border-left-color:var(--danger)}
 .top{padding-top:max(18px,env(safe-area-inset-top))}
+
+/* Klusrijen (poetser / restyler) */
+.job{grid-template-columns:44px minmax(0,1fr) auto;align-items:start;gap:12px 16px;padding:14px 16px}
+.jb{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding-top:2px}
+.jt{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:18px;line-height:1.25}.jt .lp.sm{height:18px;margin:0}
+.tag{display:inline-flex;align-items:center;justify-content:center;line-height:1;min-height:26px}
+.jtx{margin:0;font-size:16px;line-height:1.45;color:var(--text);background:var(--background-accent);border-left:3px solid var(--border);border-radius:var(--radius-sm);padding:8px 12px;max-width:62ch;overflow-wrap:anywhere}
+.jm{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--text-muted)}.jm strong{color:var(--text);font-weight:500}
+.jr{display:flex;align-items:center;gap:8px}.jr .menu{margin-left:0}.jr .mn{bottom:auto;top:calc(100% + 6px)}
+@media(max-width:600px){.job{grid-template-columns:44px minmax(0,1fr)}.jr{grid-column:1/-1}.jr .seg{flex:1;display:flex}.jr .seg button{flex:1}.jtx{max-width:none}}
 </style>
 </head>
 <body class="uit">
