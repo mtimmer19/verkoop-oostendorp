@@ -161,7 +161,8 @@ function render() {
   const focus = document.activeElement?.id === 'q', pos = focus ? $('#q').selectionStart : 0;
   $('#main').innerHTML = view === 'poetser' ? vPoets() : view === 'uitdeuk' ? vDeuk() : view === 'accu' ? vAccu() : vVoorraad();
   if (focus) { const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos) }
-  const s = S.sync; $('#sync').textContent = s && s.at ? 'Website ververst ' + new Date(s.at).toLocaleString('nl-NL', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : 'Nog niet gesynct';
+  const s = S.sync, nx = volgendeSync(), fmt = d => d.toLocaleString('nl-NL', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  $('#sync').textContent = (s && s.at ? 'Website is ververst ' + fmt(new Date(s.at)) : 'Nog niet gesynct') + ' · volgende rond ' + fmt(nx);
 }
 
 /* ---------- formulieren ---------- */
@@ -395,6 +396,15 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; render() } });
 addEventListener('hashchange', render);
+
+/* ---------- volgende sync (zelfde schema als .github/workflows/sync.yml: 45 6,9,12,18 * * 1-6, UTC) ---------- */
+const SYNC_UUR_UTC = [6, 9, 12, 18], SYNC_MIN = 45;
+function volgendeSync(van = new Date()) {
+  for (let dag = 0; dag < 8; dag++) for (const u of SYNC_UUR_UTC) {
+    const d = new Date(Date.UTC(van.getUTCFullYear(), van.getUTCMonth(), van.getUTCDate() + dag, u, SYNC_MIN));
+    if (d > van && d.getUTCDay() !== 0) return d;
+  }
+}
 
 /* ---------- licht / donker ---------- */
 const isDonker = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches };
