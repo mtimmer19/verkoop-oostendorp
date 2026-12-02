@@ -76,13 +76,13 @@ function vVoorraad() {
   let L = S.f === 'verborgen' ? S.cars.filter(c => c.verborgen) : S.f === 'accu' ? S.cars.filter(c => { const a = accu(c); return a && a.left <= 5 }) : S.cars.filter(c => !c.verborgen).filter(c => S.f === 'alle' ? c.online !== false : S.f === 'online' ? c.bron === 'advertentie' && c.online !== false : S.f === 'hand' ? c.bron !== 'advertentie' : c.online === false);
   if (q) L = L.filter(c => [c.merk, c.model, c.uitvoering, c.kenteken, c.kleur, c.jaar].join(' ').toLowerCase().replace(/[-‐–]/g, '').includes(q));
   L.sort(S.f === 'accu' ? (a, b) => accu(a).left - accu(b).left : (a, b) => cName(a).localeCompare(cName(b)) || (a.km || 0) - (b.km || 0));
-  const F = [['alle', 'In voorraad'], ['accu', 'Accu laden'], ['online', 'Online'], ['hand', 'Handmatig'], ['off', 'Offline / verkocht'], ['verborgen', 'Verwijderd']];
+  const F = [['alle', 'In voorraad'], ['online', 'Online'], ['hand', 'Handmatig'], ['off', 'Offline / verkocht'], ['verborgen', 'Verwijderd']];
   const due = accuDue().length;
   return `<div class="bar"><h2>Voorraad</h2>
   <input type="search" id="q" placeholder="Zoek merk, model, kenteken, kleur…" value="${esc(S.q)}" aria-label="Zoeken">
   <button class="btn plus" data-a="newcar">Auto toevoegen</button>
   <details class="menu fl"><summary class="btn g dd${S.f !== 'alle' ? ' on' : ''}" title="Filter: ${esc((F.find(f => f[0] === S.f) || F[0])[1])}">Filter</summary><div class="mn">${F.map(([k, t]) => `<button data-f="${k}" aria-pressed="${S.f === k}">${t}</button>`).join('')}</div></details></div>
-  ${due && S.f !== 'accu' ? `<button class="alert" data-f="accu"><span class="bat" aria-hidden="true"></span><span><strong>${due} auto${due > 1 ? '’s moeten' : ' moet'} aan de acculader</strong><span class="js">Tik om ze te bekijken</span></span></button>` : ''}
+  ${due ? `<a class="alert" href="#accu" style="text-decoration:none"><span class="bat" aria-hidden="true"></span><span><strong>${due} auto${due > 1 ? '’s moeten' : ' moet'} aan de acculader</strong><span class="js">Bekijk in 12V management</span></span></a>` : ''}
   ${S.f === 'accu' ? '<p class="note" style="margin:-10px 0 20px">Auto’s waarvan de accu nu of binnen 5 dagen geladen moet worden. Na het laden: tik op het accu-label en kies “Net opgeladen”.</p>' : ''}
   ${L.length ? `<div class="grid">${L.map(cCard).join('')}</div>` : `<div class="empty">${S.f === 'accu' ? 'Alle accu’s zijn op tijd geladen. 👍' : S.cars.length ? 'Geen auto’s gevonden met dit filter.' : 'Nog geen auto’s. De auto’s van oostendorpommen.nl worden automatisch ingeladen; je kunt ook zelf een auto toevoegen.'}</div>`}
   <p class="note">${S.cars.filter(c => c.online !== false && !c.verborgen).length} auto’s in voorraad · ${S.cars.filter(c => c.bron !== 'advertentie').length} handmatig toegevoegd</p>`;
@@ -133,15 +133,33 @@ function dJob(j) {
   <div class="jr">${jMenu('deuk', j.id)}</div></div>`;
 }
 
+function vAccu() {
+  const L = S.cars.map(c => [c, accu(c)]).filter(([, a]) => a).sort(([x, a], [y, b]) => a.left - b.left || cName(x).localeCompare(cName(y)));
+  const nu = L.filter(([, a]) => a.left <= 1).length;
+  return `<div class="bar"><h2>12V management</h2></div>
+  <p class="note" style="margin:-10px 0 20px">Alle auto’s in voorraad, de accu die als eerste aan de lader moet staat bovenaan. ${nu ? `<strong class="late">${nu} auto${nu > 1 ? '’s moeten' : ' moet'} vandaag, morgen of al eerder aan de lader.</strong>` : 'Geen accu’s die vandaag of morgen geladen moeten worden.'} Na het laden: tik op <strong>Net opgeladen</strong>.</p>
+  ${L.length ? `<div class="list">${L.map(([c, a]) => aRow(c, a)).join('')}</div>` : '<div class="empty">Geen auto’s in voorraad.</div>'}`;
+}
+function aRow(c, a) {
+  const f = /^https:\/\//.test(c.foto || '') ? c.foto : '', cls = accuCls(a);
+  return `<div class="ac ${cls}">
+  <div class="jp${f ? '' : ' leeg'}">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : '<span aria-hidden="true">Geen foto</span>'}</div>
+  <div class="jb"><div class="jt"><span>${esc(cName(c))}</span>${plate(c.kenteken, 'sm')}</div>
+  <div class="ast"><span class="bat" style="--lvl:${accuLvl(a)}" aria-hidden="true"></span>${esc(accuTxt(a))}</div>
+  <div class="jm"><span>Laatst geladen <strong>${esc(dfmt(a.start))}</strong></span><span>Volgende keer <strong>${esc(dfmt(a.due))}</strong></span><span>Elke ${a.n} dagen</span>${c.kleur ? `<span>${esc(c.kleur)}</span>` : ''}</div></div>
+  <div class="jr"><button class="btn s klaar" data-a="accunu" data-id="${esc(c.id)}">Net opgeladen</button><details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="accu" data-id="${esc(c.id)}">Datum / interval aanpassen</button>${/^https:\/\//.test(c.url || '') ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Bekijk op website</a>` : ''}</div></details></div></div>`;
+}
+
 function render() {
   if (!me) return;
-  const view = ['voorraad', 'poetser', 'uitdeuk'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'voorraad';
+  const view = ['voorraad', 'poetser', 'uitdeuk', 'accu'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'voorraad';
   document.querySelectorAll('#tabs a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === view));
   const np = S.poets.filter(j => j.status !== 'klaar').length, nd = S.deuk.length;
   $('#n1').textContent = S.cars.filter(c => c.online !== false && !c.verborgen).length; $('#n2').textContent = np; $('#n3').textContent = nd;
-  $('#n2').hidden = !np; $('#n3').hidden = !nd;
+  const na = accuDue().length; $('#n4').textContent = na;
+  $('#n2').hidden = !np; $('#n3').hidden = !nd; $('#n4').hidden = !na;
   const focus = document.activeElement?.id === 'q', pos = focus ? $('#q').selectionStart : 0;
-  $('#main').innerHTML = view === 'poetser' ? vPoets() : view === 'uitdeuk' ? vDeuk() : vVoorraad();
+  $('#main').innerHTML = view === 'poetser' ? vPoets() : view === 'uitdeuk' ? vDeuk() : view === 'accu' ? vAccu() : vVoorraad();
   if (focus) { const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos) }
   const s = S.sync; $('#sync').textContent = s && s.at ? 'Website ververst ' + new Date(s.at).toLocaleString('nl-NL', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : 'Nog niet gesynct';
 }
