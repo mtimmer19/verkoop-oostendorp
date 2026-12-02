@@ -188,6 +188,8 @@ body.uit .tabs,body.uit .acct,body.uit #sync{display:none}
 .cpl img,.cpl .ph{width:64px;height:40px;object-fit:cover;border-radius:2px;flex:none;background:var(--background-accent)}
 .cpl .nm{flex:1;display:flex;flex-direction:column;gap:2px}.cpl strong{font-weight:500;font-size:15px}
 .cpl .lp.sm{height:16px;margin:0}
+.btn.klaar{background:var(--background);color:var(--text);border-color:var(--success)}.btn.klaar::before{width:13px;height:10px;-webkit-mask:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 10'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2' d='m1 5 4 4 7-8'/%3E%3C/svg%3E") no-repeat center/contain;mask:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 10'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2' d='m1 5 4 4 7-8'/%3E%3C/svg%3E") no-repeat center/contain;color:var(--success)}.btn.klaar:hover{box-shadow:none;border-color:var(--success);background:var(--background-accent)}.btn.klaar[data-sure]{background:var(--success);color:#fff}.btn.klaar[data-sure]::before{color:#fff}
+@media(max-width:600px){.jr .btn.klaar{flex:1}}
 </style>
 </head>
 <body class="uit">
