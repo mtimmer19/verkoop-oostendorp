@@ -104,7 +104,7 @@ dialog::backdrop{background:#000a}
 .f .ft .del:hover{box-shadow:none}
 .radio{display:flex;gap:10px;flex-wrap:wrap}
 .radio label{flex-direction:row;align-items:center;gap:8px;border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 12px;min-height:44px}
-.radio input{accent-color:var(--primary)}
+.radio input,.f .radio input{-webkit-appearance:radio;appearance:auto;width:18px;height:18px;min-height:0;padding:0;margin:0;flex:none;accent-color:var(--primary);cursor:pointer}.radio label{cursor:pointer;text-transform:uppercase}.radio label:has(input:checked){border-color:var(--primary);color:var(--primary)}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--background);border-left:5px solid var(--primary);padding:12px 18px;border-radius:var(--radius-sm);font-size:14px;z-index:20;display:none}
 .note{font-size:13px;color:var(--text-muted)}
 .foot{background:var(--primary);color:var(--on-primary);padding:25px max(4vw,16px);font-size:13px}
