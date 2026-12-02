@@ -129,7 +129,7 @@ function dJob(j) {
   const meta = [j.datum ? `<span>Gepland ${esc(dfmt(j.datum))}</span>` : '', j.door ? `<span>${who(j.door)}</span>` : ''].filter(Boolean).join('');
   return `<div class="job" style="--bl:var(--primary)">
   ${jPic(j)}
-  <div class="jb">${jHead(j)}${(j.delen || []).length ? `<div class="jsch">${carSvg(j.delen, false)}<div class="row">${j.delen.map(id => `<span class="tag schade">${esc(deelNaam(id))}</span>`).join('')}</div></div>` : ''}${j.schade ? `<p class="jtx">${esc(j.schade)}</p>` : ''}${meta ? `<div class="jm">${meta}</div>` : ''}</div>
+  <div class="jb">${jHead(j)}${(j.delen || []).length ? `<div class="jsch">${carSvg(j.delen, false)}<ul class="dlist">${j.delen.map(id => `<li><strong>${esc(deelNaam(id))}</strong>${j.toel?.[id] ? `<span>${esc(j.toel[id])}</span>` : ''}</li>`).join('')}</ul></div>` : ''}${j.schade ? `<p class="jtx">${esc(j.schade)}</p>` : ''}${meta ? `<div class="jm">${meta}</div>` : ''}</div>
   <div class="jr"><button class="btn s klaar" data-a="delitem" data-t="deuk" data-id="${esc(j.id)}">Klaar, van de lijst</button>${jMenu('deuk', j.id)}</div></div>`;
 }
 
@@ -229,57 +229,62 @@ function poetsForm(j, carId) {
 }
 /* ---------- schadeschets (bovenaanzicht sedan, voorkant rechts) ---------- */
 const DELEN = [
-  // [id, naam, vorm]  vorm: [x, y, b, h, rx]
-  ['velg-la', 'Velg linksachter', [104, 24, 54, 20, 5]], ['velg-lv', 'Velg linksvoor', [438, 24, 54, 20, 5]],
-  ['velg-ra', 'Velg rechtsachter', [104, 226, 54, 20, 5]], ['velg-rv', 'Velg rechtsvoor', [438, 226, 54, 20, 5]],
-  ['achterbumper', 'Achterbumper', [40, 40, 34, 190, 0]], ['kofferdeksel', 'Kofferdeksel', [74, 82, 96, 106, 0]],
-  ['dak', 'Dak', [216, 82, 130, 106, 0]], ['motorkap', 'Motorkap', [410, 82, 118, 106, 0]], ['voorbumper', 'Voorbumper', [528, 40, 32, 190, 0]],
-  ['achterscherm-l', 'Achterscherm links', [74, 40, 142, 42, 0]], ['achterportier-l', 'Achterportier links', [216, 40, 76, 42, 0]],
-  ['voorportier-l', 'Voorportier links', [292, 40, 88, 42, 0]], ['voorscherm-l', 'Voorscherm links', [380, 40, 148, 42, 0]],
-  ['achterscherm-r', 'Achterscherm rechts', [74, 188, 142, 42, 0]], ['achterportier-r', 'Achterportier rechts', [216, 188, 76, 42, 0]],
-  ['voorportier-r', 'Voorportier rechts', [292, 188, 88, 42, 0]], ['voorscherm-r', 'Voorscherm rechts', [380, 188, 148, 42, 0]],
-  ['spiegel-l', 'Spiegel links', [366, 22, 26, 20, 6]], ['spiegel-r', 'Spiegel rechts', [366, 228, 26, 20, 6]],
+  // [id, naam, vorm]  vorm: [x, y, b, h, rx]  – voorkant rechts
+  ['velg-la', 'Velg linksachter', [90, 24, 50, 20, 5]], ['velg-lv', 'Velg linksvoor', [404, 24, 50, 20, 5]],
+  ['velg-ra', 'Velg rechtsachter', [90, 226, 50, 20, 5]], ['velg-rv', 'Velg rechtsvoor', [404, 226, 50, 20, 5]],
+  ['achterbumper', 'Achterbumper', [40, 40, 28, 190, 0]], ['kofferdeksel', 'Kofferdeksel', [68, 82, 70, 106, 0]],
+  ['dak', 'Dak', [178, 82, 120, 106, 0]], ['motorkap', 'Motorkap', [360, 82, 130, 106, 0]], ['voorbumper', 'Voorbumper', [490, 40, 30, 190, 0]],
+  ['achterscherm-l', 'Achterscherm links', [68, 40, 110, 42, 0]], ['achterportier-l', 'Achterportier links', [178, 40, 74, 42, 0]],
+  ['voorportier-l', 'Voorportier links', [252, 40, 80, 42, 0]], ['voorscherm-l', 'Voorscherm links', [332, 40, 158, 42, 0]],
+  ['achterscherm-r', 'Achterscherm rechts', [68, 188, 110, 42, 0]], ['achterportier-r', 'Achterportier rechts', [178, 188, 74, 42, 0]],
+  ['voorportier-r', 'Voorportier rechts', [252, 188, 80, 42, 0]], ['voorscherm-r', 'Voorscherm rechts', [332, 188, 158, 42, 0]],
+  ['spiegel-l', 'Spiegel links', [318, 22, 26, 20, 6]], ['spiegel-r', 'Spiegel rechts', [318, 228, 26, 20, 6]],
 ];
 const deelNaam = id => (DELEN.find(d => d[0] === id) || [, id])[1];
 function carSvg(sel = [], interactief = true) {
   const on = new Set(sel), r = ([id, naam, [x, y, b, h, rx]]) => `<rect class="dl${on.has(id) ? ' on' : ''}" data-deel="${id}" x="${x}" y="${y}" width="${b}" height="${h}" rx="${rx}"${interactief ? ` tabindex="0" role="checkbox" aria-checked="${on.has(id)}" aria-label="${naam}"` : ''}><title>${naam}</title></rect>`;
   const wiel = DELEN.filter(d => d[0].startsWith('velg')), spiegel = DELEN.filter(d => d[0].startsWith('spiegel')), body = DELEN.filter(d => !wiel.includes(d) && !spiegel.includes(d));
-  return `<svg class="schets${interactief ? '' : ' mini'}" viewBox="${interactief ? '0 0 600 270' : '14 14 572 242'}" role="group" aria-label="Schadeschets auto, bovenaanzicht">
-  <defs><clipPath id="kc${interactief ? 'i' : 'm'}"><path d="M95 40 H500 Q556 40 560 92 V178 Q556 230 500 230 H95 Q40 230 40 178 V92 Q40 40 95 40 Z"/></clipPath></defs>
-  ${interactief ? `<g class="lbl"><text x="300" y="13" text-anchor="middle">LINKS</text><text x="300" y="266" text-anchor="middle">RECHTS</text><text x="20" y="135" text-anchor="middle" transform="rotate(-90 20 135)">ACHTER</text><text x="582" y="135" text-anchor="middle" transform="rotate(90 582 135)">VOOR</text></g>` : ''}
+  return `<svg class="schets${interactief ? '' : ' mini'}" viewBox="${interactief ? '0 0 560 270' : '14 14 532 242'}" role="group" aria-label="Schadeschets auto, bovenaanzicht">
+  <defs><clipPath id="kc${interactief ? 'i' : 'm'}"><path d="M95 40 H465 Q516 40 520 92 V178 Q516 230 465 230 H95 Q40 230 40 178 V92 Q40 40 95 40 Z"/></clipPath></defs>
+  ${interactief ? `<g class="lbl"><text x="280" y="13" text-anchor="middle">LINKS</text><text x="280" y="266" text-anchor="middle">RECHTS</text><text x="20" y="135" text-anchor="middle" transform="rotate(-90 20 135)">ACHTER</text><text x="542" y="135" text-anchor="middle" transform="rotate(90 542 135)">VOOR</text></g>` : ''}
   ${wiel.map(r).join('')}
   <g clip-path="url(#kc${interactief ? 'i' : 'm'})">${body.map(r).join('')}
-  <path class="glas" d="M170 84 Q164 135 170 186 L214 176 Q209 135 214 94 Z"/><path class="glas" d="M410 84 Q418 135 410 186 L350 174 Q356 135 350 96 Z"/></g>
-  <path class="omtrek" d="M95 40 H500 Q556 40 560 92 V178 Q556 230 500 230 H95 Q40 230 40 178 V92 Q40 40 95 40 Z"/>
+  <path class="glas" d="M138 84 Q132 135 138 186 L176 176 Q171 135 176 94 Z"/><path class="glas" d="M360 84 Q368 135 360 186 L302 174 Q308 135 302 96 Z"/></g>
+  <path class="omtrek" d="M95 40 H465 Q516 40 520 92 V178 Q516 230 465 230 H95 Q40 230 40 178 V92 Q40 40 95 40 Z"/>
   ${spiegel.map(r).join('')}</svg>`;
 }
-function initSchets(sel) {
-  const box = frm.querySelector('.sk'), hid = box.querySelector('[name=delen]'), lst = box.querySelector('.dsel'); let gekozen = [...(sel || [])];
-  const teken = () => {
-    hid.value = gekozen.join(',');
+function initSchets(sel, toel) {
+  const box = frm.querySelector('.sk'), hid = box.querySelector('[name=delen]'), hidT = box.querySelector('[name=toel]'), lst = box.querySelector('.dsel');
+  let gekozen = [...(sel || [])]; const notes = { ...(toel || {}) };
+  const bewaar = () => { hid.value = gekozen.join(','); const t = {}; gekozen.forEach(id => { if ((notes[id] || '').trim()) t[id] = notes[id].trim() }); hidT.value = JSON.stringify(t) };
+  const teken = (focus) => {
     box.querySelectorAll('.dl').forEach(e => { const on = gekozen.includes(e.dataset.deel); e.classList.toggle('on', on); e.setAttribute('aria-checked', on) });
-    lst.innerHTML = gekozen.length ? gekozen.map(id => `<button type="button" class="tag schade" data-weg="${id}" title="Weghalen">${esc(deelNaam(id))} <span aria-hidden="true">×</span></button>`).join('') : '<span class="note">Tik op de onderdelen met schade. Nog een keer tikken haalt het weg.</span>';
+    lst.innerHTML = gekozen.length ? gekozen.map(id => `<div class="drow"><div class="dh"><strong>${esc(deelNaam(id))}</strong><button type="button" class="dx" data-weg="${id}" aria-label="${esc(deelNaam(id))} weghalen">×</button></div><input data-noot="${id}" value="${esc(notes[id] || '')}" placeholder="Toelichting, bijv. voorop, deukje 2 cm" aria-label="Toelichting ${esc(deelNaam(id))}"></div>`).join('') : '<span class="note">Tik op de onderdelen met schade. Nog een keer tikken haalt het weg.</span>';
+    if (focus) lst.querySelector(`[data-noot="${focus}"]`)?.focus({ preventScroll: true });
+    bewaar();
   };
-  const wissel = id => { gekozen = gekozen.includes(id) ? gekozen.filter(x => x !== id) : [...gekozen, id].sort((a, b) => DELEN.findIndex(d => d[0] === a) - DELEN.findIndex(d => d[0] === b)); teken() };
+  const wissel = id => { const nieuw = !gekozen.includes(id); gekozen = nieuw ? [...gekozen, id].sort((a, b) => DELEN.findIndex(d => d[0] === a) - DELEN.findIndex(d => d[0] === b)) : gekozen.filter(x => x !== id); teken(nieuw && matchMedia('(pointer:fine)').matches ? id : null) };
   box.addEventListener('click', e => { const d = e.target.closest('[data-deel]'), x = e.target.closest('[data-weg]'); if (d) wissel(d.dataset.deel); else if (x) wissel(x.dataset.weg) });
-  box.addEventListener('keydown', e => { const d = e.target.closest('[data-deel]'); if (d && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); wissel(d.dataset.deel) } });
+  box.addEventListener('keydown', e => { const d = e.target.closest('[data-deel]'); if (d && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); wissel(d.dataset.deel) } else if (e.target.dataset.noot && e.key === 'Enter') e.preventDefault() });
+  box.addEventListener('input', e => { const id = e.target.dataset.noot; if (id) { notes[id] = e.target.value; bewaar() } });
   teken();
 }
 function deukForm(j, carId) {
   modal(`<h2>${j ? 'Restylerklus bewerken' : 'Auto naar restyler'}</h2>
   ${pickerHtml()}
   ${carId ? '' : `<label class="w">Of omschrijf (auto staat nog niet in voorraad)<input name="car_label" placeholder="Bijv. inruil Polo wit"></label>`}
-  <div class="w sk"><div class="lab">Waar zit de schade?</div>${carSvg(j?.delen || [])}<input type="hidden" name="delen"><div class="dsel"></div></div>
-  <label class="w">Toelichting (optioneel)<input name="schade" placeholder="Bijv. klein deukje, kras van ±5 cm"></label>
+  <div class="w sk"><div class="lab">Waar zit de schade?</div>${carSvg(j?.delen || [])}<input type="hidden" name="delen"><input type="hidden" name="toel"><div class="dsel"></div></div>
+  <label class="w">Algemene opmerking (optioneel)<input name="schade" placeholder="Bijv. sleutel ligt bij de receptie"></label>
   <label class="w">Gepland (optioneel)<input type="date" name="datum"></label>`, async d => {
     d.car_label = d.car_label || '';
     if (!d.car_id && !d.car_label.trim()) return toast('Kies een auto of typ een omschrijving');
     const delen = (d.delen || '').split(',').filter(Boolean);
     if (!delen.length && !d.schade.trim()) return toast('Tik de onderdelen met schade aan of schrijf wat er moet gebeuren');
-    const c = carById(d.car_id), data = { car_id: nul(d.car_id), car_label: c ? cShort(c) : d.car_label.trim(), delen, schade: nul(d.schade.trim()), status: 'bij', datum: nul(d.datum) };
+    let toel = {}; try { toel = JSON.parse(d.toel || '{}') } catch (e) {}
+    const c = carById(d.car_id), data = { car_id: nul(d.car_id), car_label: c ? cShort(c) : d.car_label.trim(), delen, toel, schade: nul(d.schade.trim()), status: 'bij', datum: nul(d.datum) };
     if (j) await w(upd('deuk', j.id, data), 'Opgeslagen'); else await w(ins('deuk', { ...data, door: me }), 'Op de restylerlijst gezet');
   }, j ? () => w(del('deuk', j.id), 'Verwijderd') : null);
-  initPicker(j?.car_id || carId || ''); initSchets(j?.delen); if (j) { fv('car_label', j.car_id ? '' : j.car_label); fv('schade', j.schade); fv('datum', j.datum) }
+  initPicker(j?.car_id || carId || ''); initSchets(j?.delen, j?.toel); if (j) { fv('car_label', j.car_id ? '' : j.car_label); fv('schade', j.schade); fv('datum', j.datum) }
 }
 function restForm(r) {
   modal(`<h2>${r ? 'Restyler bewerken' : 'Restyler toevoegen'}</h2>
