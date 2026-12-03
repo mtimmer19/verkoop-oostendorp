@@ -182,11 +182,14 @@ function dJob(j) {
 }
 
 function vAccu() {
-  const L = S.cars.map(c => [c, accu(c)]).filter(([, a]) => a).sort(([x, a], [y, b]) => a.left - b.left || cName(x).localeCompare(cName(y)));
+  // Aan de lader bovenaan (eerst vol eerst), daarna van minst vol naar volst
+  const vol = a => a.left / Math.max(1, a.n);
+  const L = S.cars.map(c => [c, accu(c)]).filter(([, a]) => a).sort(([x, a], [y, b]) => (!!b.laadt - !!a.laadt) || (a.laadt ? a.rest - b.rest : vol(a) - vol(b) || a.left - b.left) || cName(x).localeCompare(cName(y)));
+  const LL = L.filter(([, a]) => a.laadt), LR = L.filter(([, a]) => !a.laadt);
   const nu = L.filter(([, a]) => !a.laadt && a.left <= 1).length, laadt = L.filter(([, a]) => a.laadt).length;
   return `<div class="bar"><h2>12V</h2></div>${volBanner()}
   <p class="note" style="margin:-10px 0 20px">Alle auto’s in voorraad, de accu die als eerste aan de lader moet staat bovenaan. ${nu ? `<strong class="late">${nu} auto${nu > 1 ? '’s moeten' : ' moet'} vandaag, morgen of al eerder aan de lader.</strong>` : 'Geen accu’s die vandaag of morgen geladen moeten worden.'}${laadt ? ` ${laadt} auto${laadt > 1 ? '’s staan' : ' staat'} aan de lader.` : ''} Zet je een auto aan de lader: tik op <strong>Aan het laden</strong>. Na 4 uur krijg je een melding dat hij vol is; haal hem dan van de lader en tik op het <strong>groene vinkje</strong>.</p>
-  ${L.length ? `<div class="list">${L.map(([c, a]) => aRow(c, a)).join('')}</div>` : '<div class="empty">Geen auto’s in voorraad.</div>'}`;
+  ${L.length ? `<div class="list">${LL.map(([c, a]) => aRow(c, a)).join('')}${LL.length && LR.length ? '<hr class="sep" aria-hidden="true">' : ''}${LR.map(([c, a]) => aRow(c, a)).join('')}</div>` : '<div class="empty">Geen auto’s in voorraad.</div>'}`;
 }
 function aRow(c, a) {
   const f = /^https:\/\//.test(c.foto || '') ? c.foto : '', cls = accuCls(a);
