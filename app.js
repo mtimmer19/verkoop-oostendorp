@@ -195,7 +195,7 @@ function aRow(c, a) {
   <div class="jb"><div class="jt"><span>${esc(cName(c))}</span>${plate(c.kenteken, 'sm')}</div>
   <div class="ast"><span class="bat" style="--lvl:${accuLvl(a)}" aria-hidden="true"></span>${esc(accuTxt(a))}</div>
   <div class="jm"><span>Laatst geladen <strong>${esc(dfmt(a.start))}</strong></span><span>Volgende keer <strong>${esc(dfmt(a.due))}</strong></span><span>Elke ${a.n} dagen</span>${c.kleur ? `<span>${esc(c.kleur)}</span>` : ''}</div></div>
-  <div class="jr"><button class="btn s laad" data-a="acculaden" data-id="${esc(c.id)}" aria-pressed="${!!a.laadt}">${icoLaad}Aan het laden</button><button class="btn s vink" data-a="accunu" data-id="${esc(c.id)}" aria-label="Net opgeladen" title="Net opgeladen"></button><details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="accu" data-id="${esc(c.id)}">Datum / interval aanpassen</button>${/^https:\/\//.test(c.url || '') ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Bekijk op website</a>` : ''}</div></details></div></div>`;
+  <div class="jr"><button class="btn s laad" data-a="acculaden" data-id="${esc(c.id)}" aria-pressed="${!!a.laadt}">${icoLaad}Aan het laden</button><button class="btn s vink" data-a="accunu" data-id="${esc(c.id)}" aria-label="Net opgeladen" title="Net opgeladen"></button><details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="laadeerder" data-id="${esc(c.id)}">${a.laadt ? 'Starttijd laden aanpassen' : 'Al eerder aan de lader gezet'}</button><button data-a="accu" data-id="${esc(c.id)}">Datum / interval aanpassen</button>${/^https:\/\//.test(c.url || '') ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Bekijk op website</a>` : ''}</div></details></div></div>`;
 }
 
 function render() {
@@ -265,6 +265,20 @@ function carForm(c) {
     else await w(ins('cars', { ...data, id: 'h-' + crypto.randomUUID(), bron: 'handmatig', online: true, door: me }), 'Auto toegevoegd');
   }, c && (c.bron !== 'advertentie' || c.online === false) ? () => w(del('cars', c.id), 'Auto verwijderd') : null);
   if (c) ['merk', 'model', 'uitvoering', 'kenteken', 'jaar', 'km', 'prijs', 'kleur', 'brandstof', 'notitie'].forEach(k => fv(k, c[k]));
+}
+function laadForm(c) {
+  const a = accu(c); if (!a) return;
+  const lok = t => { const d = new Date(t - new Date(t).getTimezoneOffset() * 6e4); return d.toISOString().slice(0, 16) };
+  const nu = Date.now();
+  modal(`<h2>Aan de lader · ${esc(cName(c))}</h2>
+  <label class="w">Aan de lader gezet op<input type="datetime-local" name="sinds" required max="${lok(nu)}" min="${lok(nu - 7 * 864e5)}"></label>
+  <p class="note w">De accu is 4 uur na deze tijd vol. Is die tijd al voorbij, dan zie je meteen dat hij vol is.</p>`, async d => {
+    const t = new Date(d.sinds); if (isNaN(t)) return toast('Ongeldige tijd');
+    const v = new Date(Math.min(t.getTime(), Date.now())).toISOString(); vraagMelding();
+    c.accu_laden_sinds = v; render();
+    if (await w(upd('cars', c.id, { accu_laden_sinds: v }), `Aan de lader sinds ${klok(v)} · vol om ${klok(new Date(v).getTime() + LAADTIJD)}`)) { await load('cars'); render(); checkVol() }
+  });
+  fv('sinds', lok(a.laadt ? new Date(a.laadt).getTime() : nu - 36e5));
 }
 function accuForm(c) {
   const a = accu(c); if (!a) return;
@@ -423,6 +437,7 @@ document.addEventListener('click', async e => {
   else if (a === 'editpoets') poetsForm(S.poets.find(j => j.id === id));
   else if (a === 'editdeuk') deukForm(S.deuk.find(j => j.id === id));
   else if (a === 'accu') accuForm(carById(id));
+  else if (a === 'laadeerder') { document.querySelectorAll('details.menu[open]').forEach(d => d.open = false); laadForm(carById(id)) }
   else if (a === 'acculaden') { document.querySelectorAll('details.menu[open]').forEach(d => d.open = false); const c = carById(id); if (c) { const v = c.accu_laden_sinds ? null : new Date().toISOString(); if (v) vraagMelding(); c.accu_laden_sinds = v; render(); if (await w(upd('cars', id, { accu_laden_sinds: v }), v ? `Aan de lader ⚡ vol om ${klok(Date.now() + LAADTIJD)}` : 'Niet meer aan het laden')) { await load('cars'); render() } } }
   else if (a === 'accunu') { dlg.open && dlg.close(); const c = carById(id); if (c) { c.accu_geladen = today(); c.accu_laden_sinds = null; render(); if (await w(upd('cars', id, { accu_geladen: today(), accu_laden_sinds: null }), 'Accu geladen ✓ volgende keer ' + dfmt(dAdd(today(), c.accu_dagen || ACCU)))) { await load('cars'); render() } } }
   else if (a === 'deukprint') printDeuk();
