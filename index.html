@@ -172,9 +172,6 @@ body.uit .tabs,body.uit .acct,body.uit #sync{display:none}
 .accu{display:inline-flex;align-items:center;margin-left:auto;min-height:32px;padding:0 2px;border:0;background:none;font-size:13px;font-weight:700;white-space:nowrap;color:var(--text);cursor:pointer;transition:color .5s var(--ease)}.accu:hover{color:var(--primary)}
 .accu .bat{color:light-dark(#1d1d1b,#fff)}
 
-.accu.ok .bat,.ac.ok .ast .bat{background:linear-gradient(105deg,transparent 30%,var(--glans) 50%,transparent 70%) content-box no-repeat,linear-gradient(var(--fill) 0 0) content-box no-repeat;background-size:60% 100%,100% 100%;--glans:light-dark(rgba(255,255,255,.6),rgba(0,0,0,.28));animation:glans 3.2s ease-in-out infinite}
-@keyframes glans{0%{background-position:-160% 0,0 0}45%,100%{background-position:260% 0,0 0}}
-@media(prefers-reduced-motion:reduce){.accu.ok .bat,.ac.ok .ast .bat{animation:none;background-position:-160% 0,0 0}}
 .accu.bijna .bat{--fill:#e0b000;--on:#1d1d1b}.accu.nu .bat{--fill:var(--danger);--on:#fff}
 .knop{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr 40px;gap:8px;align-items:center}.knop>.btn{width:100%}.acts .menu{margin-left:0}
 .alert{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:var(--background);border:1px solid var(--border);border-left:5px solid var(--danger);border-radius:var(--radius-sm);padding:14px 18px;margin:-5px 0 25px;color:var(--text);transition:border-color .5s var(--ease)}.alert:hover{border-color:var(--danger)}.alert>span:last-child{display:flex;flex-direction:column;gap:2px}.alert .bat{color:var(--danger);--lvl:0}

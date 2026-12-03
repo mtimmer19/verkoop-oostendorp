@@ -37,7 +37,7 @@ function accu(c) {
 const accuTxt = a => a.left < 0 ? `Accu laden! ${-a.left} dag${a.left < -1 ? 'en' : ''} te laat` : a.left === 0 ? 'Accu vandaag laden' : a.left === 1 ? 'Accu morgen laden' : `Accu over ${a.left} dagen`;
 const accuKort = a => a.left === 0 ? 'Vandaag' : `${a.left} dag${Math.abs(a.left) === 1 ? '' : 'en'}`;
 const accuCls = a => a.left <= 1 ? 'nu' : a.left <= 5 ? 'bijna' : '';
-// Batterijniveau: helemaal vol (met glans-animatie) tot de 5-dagengrens, daarna geel en loopt verder leeg, rood = klein restje
+// Batterijniveau: helemaal vol tot de 5-dagengrens, daarna geel en loopt verder leeg, rood = klein restje
 const accuLvl = a => a.left <= 1 ? 12 : a.left <= 5 ? Math.round(Math.max(6, 20 + 80 * (a.left - 5) / Math.max(1, a.n - 5))) : 100;
 // Verkocht maar nog op de website (staat dus nog op het terrein): telt mee in de voorraad en is te kiezen voor poetser/restyler.
 // Verdwijnt hij van de site, dan krijgt hij bij de sync geen nieuwe last_seen meer en gaat hij naar "Offline / verkocht".
