@@ -6,7 +6,7 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = n => n ? '€ ' + Number(n).toLocaleString('nl-NL', { maximumFractionDigits: 0 }) : '';
 const km = n => (n || n === 0) && n !== '' ? Number(n).toLocaleString('nl-NL') + ' km' : '';
-const S = { cars: [], poets: [], deuk: [], restylers: [], toegang: [], sync: null, q: '', f: 'alle', s: (() => { try { return localStorage.getItem('sorteer') || 'naam' } catch { return 'naam' } })() };
+const S = { cars: [], poets: [], deuk: [], restylers: [], toegang: [], sync: null, q: '', qa: '', f: 'alle', s: (() => { try { return localStorage.getItem('sorteer') || 'naam' } catch { return 'naam' } })() };
 const DOEL = ['Afleverklaar', 'Fotoklaar', 'Showroomklaar'];
 const PRIO = [['hoog', 'Hoog', 'var(--danger)'], ['normaal', 'Normaal', 'var(--text)'], ['laag', 'Laag', 'var(--text-muted)']];
 const PST = [['wacht', 'Wacht'], ['bij', 'Bij poetser'], ['klaar', 'Klaar']];
@@ -186,12 +186,13 @@ function dJob(j) {
 function vAccu() {
   // Aan de lader bovenaan (eerst vol eerst), daarna van minst vol naar volst
   const vol = a => a.left / Math.max(1, a.n);
-  const L = S.cars.map(c => [c, accu(c)]).filter(([, a]) => a).sort(([x, a], [y, b]) => (!!b.laadt - !!a.laadt) || (a.laadt ? a.rest - b.rest : vol(a) - vol(b) || a.left - b.left) || cName(x).localeCompare(cName(y)));
+  const qa = norm(S.qa);
+  const L = S.cars.map(c => [c, accu(c)]).filter(([c, a]) => a && (!qa || norm([c.merk, c.model, c.uitvoering, c.kenteken, c.kleur, c.jaar].join(' ')).includes(qa))).sort(([x, a], [y, b]) => (!!b.laadt - !!a.laadt) || (a.laadt ? a.rest - b.rest : vol(a) - vol(b) || a.left - b.left) || cName(x).localeCompare(cName(y)));
   const LL = L.filter(([, a]) => a.laadt), LR = L.filter(([, a]) => !a.laadt && !a.druppel), LD = L.filter(([, a]) => a.druppel);
   const nu = L.filter(([, a]) => !a.laadt && !a.druppel && a.left <= 1).length, laadt = L.filter(([, a]) => a.laadt).length;
-  return `<div class="bar"><h2>12V</h2></div>${volBanner()}
+  return `<div class="bar"><h2>12V</h2><div class="zk zka"><input type="search" id="qa" placeholder="Zoek merk, model, kenteken…" value="${esc(S.qa)}" aria-label="Zoeken"><button type="button" class="wis" data-a="wisqa" aria-label="Zoekveld leegmaken" title="Leegmaken"${S.qa ? '' : ' hidden'}></button></div></div>${volBanner()}
   <p class="note" style="margin:-10px 0 20px">Alle auto’s in voorraad, de accu die als eerste aan de lader moet staat bovenaan. ${nu ? `<strong class="late">${nu} auto${nu > 1 ? '’s moeten' : ' moet'} vandaag, morgen of al eerder aan de lader.</strong>` : 'Geen accu’s die vandaag of morgen geladen moeten worden.'}${laadt ? ` ${laadt} auto${laadt > 1 ? '’s staan' : ' staat'} aan de lader.` : ''} Zet je een auto aan de lader: tik op <strong>Aan het laden</strong>. Na 4 uur krijg je een melding dat hij vol is; haal hem dan van de lader en tik op het <strong>groene vinkje</strong>.</p>
-  ${L.length ? `<div class="list">${[LL, LR, LD].filter(g => g.length).map(g => g.map(([c, a]) => aRow(c, a)).join('')).join('<hr class="sep" aria-hidden="true">')}</div>` : '<div class="empty">Geen auto’s in voorraad.</div>'}`;
+  ${L.length ? `<div class="list">${[LL, LR, LD].filter(g => g.length).map(g => g.map(([c, a]) => aRow(c, a)).join('')).join('<hr class="sep" aria-hidden="true">')}</div>` : `<div class="empty">${S.qa ? 'Geen auto gevonden.' : 'Geen auto’s in voorraad.'}</div>`}`;
 }
 function aRow(c, a) {
   const f = /^https:\/\//.test(c.foto || '') ? c.foto : '', cls = accuCls(a);
@@ -199,7 +200,7 @@ function aRow(c, a) {
   <div class="jp${f ? '' : ' leeg'}">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : '<span aria-hidden="true">Geen foto</span>'}</div>
   <div class="jb"><div class="jt"><span>${esc(cName(c))}</span>${plate(c.kenteken, 'sm')}</div>
   <div class="ast"><span class="bat" style="--lvl:${accuLvl(a)}" aria-hidden="true"></span>${esc(accuTxt(a))}</div>
-  <div class="jm">${a.druppel ? '<span>Telt pas weer af als hij van de druppellader af is</span>' : `<span>Laatst geladen <strong>${esc(dfmt(a.start))}</strong></span><span>Volgende keer <strong>${esc(dfmt(a.due))}</strong></span>`}<span>Elke ${a.n} dagen</span>${c.kleur ? `<span>${esc(c.kleur)}</span>` : ''}</div></div>
+  <div class="jm">${a.druppel ? '<span>Telt pas weer af als hij van de druppellader af is</span>' : `<span>Laatst geladen <strong>${esc(dfmt(a.start))}</strong></span><span>Volgende keer <strong>${esc(dfmt(a.due))}</strong></span>`}${a.druppel ? '' : `<span>Elke ${a.n} dagen</span>`}</div></div>
   <div class="jr">${a.druppel ? '' : `<button class="btn s laad" data-a="acculaden" data-id="${esc(c.id)}" aria-pressed="${!!a.laadt}">${icoLaad}Aan het laden</button><button class="btn s vink" data-a="accunu" data-id="${esc(c.id)}" aria-label="Net opgeladen" title="Net opgeladen"></button>`}<details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="druppel" data-id="${esc(c.id)}">${a.druppel ? 'Van de druppellader gehaald' : 'Aan de druppellader'}</button>${a.druppel ? '' : `<button data-a="laadeerder" data-id="${esc(c.id)}">${a.laadt ? 'Starttijd laden aanpassen' : 'Al eerder aan de lader gezet'}</button>`}<button data-a="accu" data-id="${esc(c.id)}">Datum / interval aanpassen</button>${/^https:\/\//.test(c.url || '') ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Bekijk op website</a>` : ''}</div></details></div></div>`;
 }
 
@@ -211,9 +212,9 @@ function render() {
   $('#n1').textContent = S.cars.filter(teKoop).length; $('#n2').textContent = np; $('#n3').textContent = nd;
   const na = accuDue().length; $('#n4').textContent = na; $('#led').hidden = !S.cars.some(c => accu(c)?.laadt);
   $('#n2').hidden = !np; $('#n3').hidden = !nd; $('#n4').hidden = !na;
-  const focus = document.activeElement?.id === 'q', pos = focus ? $('#q').selectionStart : 0;
+  const fid = ['q', 'qa'].includes(document.activeElement?.id) ? document.activeElement.id : '', pos = fid ? document.activeElement.selectionStart : 0;
   $('#main').innerHTML = view === 'poetser' ? vPoets() : view === 'uitdeuk' ? vDeuk() : view === 'accu' ? vAccu() : vVoorraad();
-  if (focus) { const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos) }
+  if (fid) { const q = $('#' + fid); if (q) { q.focus(); q.setSelectionRange(pos, pos) } }
   const s = S.sync, nx = volgendeSync(), fmt = d => d.toLocaleString('nl-NL', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
   $('#sync').textContent = (s && s.at ? 'Website is ververst ' + fmt(new Date(s.at)) : 'Nog niet gesynct') + ' · volgende rond ' + fmt(nx);
 }
@@ -434,6 +435,7 @@ document.addEventListener('click', async e => {
   if (b.dataset.f) { S.f = b.dataset.f; return render() }
   if (b.dataset.sort) { S.s = b.dataset.sort; try { localStorage.setItem('sorteer', S.s) } catch { } return render() }
   const a = b.dataset.a, id = b.dataset.id, col = b.dataset.c, coll = col === 'poets' ? S.poets : S.deuk;
+  if (a === 'wisqa') { S.qa = ''; render(); const q = $('#qa'); q && q.focus(); return }
   if (a === 'wisq') { S.q = ''; render(); const q = $('#q'); q && q.focus(); return }
   if (a === 'newcar') carForm();
   else if (a === 'editcar') carForm(carById(id));
@@ -469,7 +471,7 @@ document.addEventListener('click', async e => {
   else if (a === 'delitem') { if (b.dataset.sure) { const t = b.dataset.t; if (await w(del(t, id), 'Verwijderd')) { await load(t); render() } } else { b.dataset.sure = 1; b.textContent = 'Zeker weten? Klik nogmaals' } }
   else if (a === 'clean') { if (b.dataset.sure) { const ok = await w(sb.from(col).delete().eq('status', 'klaar'), 'Opgeruimd'); if (ok) { await load(col); render() } } else { b.dataset.sure = 1; b.textContent = 'Klik nogmaals om te verwijderen' } }
 });
-document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; render() } });
+document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; render() } else if (e.target.id === 'qa') { S.qa = e.target.value; render() } });
 addEventListener('hashchange', render);
 
 /* ---------- volgende sync (zelfde schema als .github/workflows/sync.yml: 45 6,9,12,18 * * 1-6, UTC) ---------- */
