@@ -204,7 +204,7 @@ function render() {
   document.querySelectorAll('#tabs a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === view));
   const np = S.poets.filter(j => j.status !== 'klaar').length, nd = S.deuk.length;
   $('#n1').textContent = S.cars.filter(teKoop).length; $('#n2').textContent = np; $('#n3').textContent = nd;
-  const na = accuDue().length; $('#n4').textContent = na;
+  const na = accuDue().length; $('#n4').textContent = na; $('#led').hidden = !S.cars.some(c => accu(c)?.laadt);
   $('#n2').hidden = !np; $('#n3').hidden = !nd; $('#n4').hidden = !na;
   const focus = document.activeElement?.id === 'q', pos = focus ? $('#q').selectionStart : 0;
   $('#main').innerHTML = view === 'poetser' ? vPoets() : view === 'uitdeuk' ? vDeuk() : view === 'accu' ? vAccu() : vVoorraad();
