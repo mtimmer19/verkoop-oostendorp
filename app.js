@@ -32,11 +32,11 @@ const dDiff = (a, b) => Math.round((new Date(a + 'T12:00') - new Date(b + 'T12:0
 function accu(c) {
   if (!c || c.online === false || c.verkocht || c.verborgen) return null;
   const start = c.accu_geladen || String(c.toegevoegd || '').slice(0, 10) || today(), n = c.accu_dagen || ACCU, due = dAdd(start, n);
-  return { start, n, due, left: dDiff(due, today()) };
+  return { start, n, due, left: dDiff(due, today()), laadt: c.accu_laden_sinds || null };
 }
-const accuTxt = a => a.left < 0 ? `Accu laden! ${-a.left} dag${a.left < -1 ? 'en' : ''} te laat` : a.left === 0 ? 'Accu vandaag laden' : a.left === 1 ? 'Accu morgen laden' : `Accu over ${a.left} dagen`;
-const accuKort = a => a.left === 0 ? 'Vandaag' : `${a.left} dag${Math.abs(a.left) === 1 ? '' : 'en'}`;
-const accuCls = a => a.left <= 1 ? 'nu' : a.left <= 5 ? 'bijna' : '';
+const accuTxt = a => a.laadt ? `Aan het laden sinds ${new Date(a.laadt).toLocaleString('nl-NL', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : a.left < 0 ? `Accu laden! ${-a.left} dag${a.left < -1 ? 'en' : ''} te laat` : a.left === 0 ? 'Accu vandaag laden' : a.left === 1 ? 'Accu morgen laden' : `Accu over ${a.left} dagen`;
+const accuKort = a => a.laadt ? 'Laadt' : a.left === 0 ? 'Vandaag' : `${a.left} dag${Math.abs(a.left) === 1 ? '' : 'en'}`;
+const accuCls = a => a.laadt ? 'laadt' : a.left <= 1 ? 'nu' : a.left <= 5 ? 'bijna' : '';
 // Batterijniveau: helemaal vol tot de 5-dagengrens, daarna geel en loopt verder leeg, rood = klein restje
 const accuLvl = a => a.left <= 1 ? 12 : a.left <= 5 ? Math.round(Math.max(6, 20 + 80 * (a.left - 5) / Math.max(1, a.n - 5))) : 100;
 // Verkocht maar nog op de website (staat dus nog op het terrein): telt mee in de voorraad en is te kiezen voor poetser/restyler.
@@ -46,7 +46,10 @@ const opSite = c => { const at = S.sync?.at, ls = c.last_seen; return !at || !ls
 const isVerkocht = c => !!c && !c.verborgen && !!c.verkocht && (c.bron !== 'advertentie' || (c.online === false && opSite(c)));
 const teKoop = c => !!c && !c.verborgen && c.online !== false && !c.verkocht;
 const inVoorraad = c => teKoop(c) || isVerkocht(c);
-const accuDue = () => S.cars.map(c => [c, accu(c)]).filter(([, a]) => a && a.left <= 1);
+const accuDue = () => S.cars.map(c => [c, accu(c)]).filter(([, a]) => a && !a.laadt && a.left <= 1);
+// Iconen: simpele volle groene batterij en bliksem (aan het laden)
+const icoVol = '<svg class="ico" viewBox="0 0 26 14" aria-hidden="true"><rect x="1" y="1" width="20" height="12" rx="2.5" fill="none" stroke="var(--success)" stroke-width="1.8"/><rect x="3.6" y="3.6" width="14.8" height="6.8" rx="1" fill="var(--success)"/><rect x="22.2" y="4.5" width="2.6" height="5" rx="1" fill="var(--success)"/></svg>';
+const icoLaad = '<svg class="ico" viewBox="0 0 14 20" aria-hidden="true"><path d="M8.5 1 1.5 11.5h5L5.5 19l7-10.5h-5z" fill="currentColor"/></svg>';
 
 /* ---------- data ---------- */
 async function w(p, ok) {
@@ -95,7 +98,7 @@ function vVoorraad() {
   <button class="btn plus ic" data-a="newcar" aria-label="Zelf auto toevoegen"><span class="lt">Zelf auto toevoegen</span></button>
   <details class="menu fl"><summary class="btn g dd${S.s !== 'naam' ? ' on' : ''}" title="Sorteer: ${esc((SO.find(o => o[0] === S.s) || SO[0])[1])}">Sorteer</summary><div class="mn">${SO.map(([k, t]) => `<button data-sort="${k}" aria-pressed="${S.s === k}">${t}</button>`).join('')}</div></details>
   <details class="menu fl"><summary class="btn g dd${S.f !== 'alle' ? ' on' : ''}" title="Filter: ${esc((F.find(f => f[0] === S.f) || F[0])[1])}">Filter</summary><div class="mn">${F.map(([k, t]) => `<button data-f="${k}" aria-pressed="${S.f === k}">${t}</button>`).join('')}</div></details></div>
-  ${due ? `<a class="alert" href="#accu" style="text-decoration:none"><span class="bat" aria-hidden="true"></span><span><strong>${due} auto${due > 1 ? '’s moeten' : ' moet'} aan de acculader</strong><span class="js">Bekijk in 12V management</span></span></a>` : ''}
+  ${due ? `<a class="alert" href="#accu" style="text-decoration:none"><span class="bat" aria-hidden="true"></span><span><strong>${due} auto${due > 1 ? '’s moeten' : ' moet'} aan de acculader</strong><span class="js">Bekijk in 12V</span></span></a>` : ''}
   ${S.f === 'accu' ? '<p class="note" style="margin:-10px 0 20px">Auto’s waarvan de accu nu of binnen 5 dagen geladen moet worden. Na het laden: tik op het accu-label en kies “Net opgeladen”.</p>' : ''}
   ${L.length ? `<div class="grid">${L.map(cCard).join('')}</div>` : `<div class="empty">${S.f === 'accu' ? 'Alle accu’s zijn op tijd geladen. 👍' : S.cars.length ? 'Geen auto’s gevonden met dit filter.' : 'Nog geen auto’s. De auto’s van oostendorpommen.nl worden automatisch ingeladen; je kunt ook zelf een auto toevoegen.'}</div>`}
   <p class="note">${S.cars.filter(teKoop).length} auto’s te koop · ${S.cars.filter(isVerkocht).length} verkocht · ${S.cars.filter(c => c.bron !== 'advertentie').length} handmatig toegevoegd</p>`;
@@ -110,7 +113,7 @@ function cCard(c) {
   <div class="row">${c.bron !== 'advertentie' ? '<span class="tag">Handmatig</span>' : ''}${(c.online === false || c.verkocht) && !foto ? `<span class="tag k">${c.verkocht ? 'Verkocht' : 'Offline'}</span>` : ''}
   ${p.length ? `<span class="tag r">Poetser: ${esc(PST.find(s => s[0] === p[0].status)?.[1] || '')}</span>` : ''}${S.deuk.some(j => j.car_id === c.id) ? '<span class="tag r">Restyler</span>' : ''}</div>
   ${c.notitie ? `<div class="note">${esc(c.notitie)}</div>` : ''}</div>
-  <div class="acts">${plate(c.kenteken, 'big')}${a ? `<button class="accu ${accuCls(a) || 'ok'}" data-a="accu" data-id="${esc(c.id)}" title="${esc(accuTxt(a))} · laatst geladen ${esc(dfmt(a.start))} · elke ${a.n} dagen" aria-label="${esc(accuTxt(a))}"><span class="bat" style="--lvl:${accuLvl(a)}" aria-hidden="true"></span>${a.left <= 5 ? esc(accuKort(a)) : ''}</button>` : ''}<div class="knop"><button class="btn s g" data-a="poets" data-id="${esc(c.id)}">Poetser</button><button class="btn s g" data-a="deuk" data-id="${esc(c.id)}">Restyler</button><details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="editcar" data-id="${esc(c.id)}">Bewerken</button>${c.bron !== 'advertentie' ? `<button data-a="verkochtcar" data-id="${esc(c.id)}">${c.verkocht ? 'Toch niet verkocht' : 'Markeer als verkocht'}</button>` : ''}${a ? `<button data-a="accunu" data-id="${esc(c.id)}">Accu net opgeladen</button><button data-a="accu" data-id="${esc(c.id)}">Accu-interval aanpassen</button>` : ''}${/^https:\/\//.test(c.url || '') ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Bekijk op website</a>` : ''}${c.verborgen ? `<button data-a="unhidecar" data-id="${esc(c.id)}">Terugzetten in voorraad</button>` : `<button class="rm" data-a="hidecar" data-id="${esc(c.id)}">Verwijderen</button>`}</div></details></div></div></article>`;
+  <div class="acts">${plate(c.kenteken, 'big')}${a ? `<button class="accu ${accuCls(a) || 'ok'}" data-a="accu" data-id="${esc(c.id)}" title="${esc(accuTxt(a))} · laatst geladen ${esc(dfmt(a.start))} · elke ${a.n} dagen" aria-label="${esc(accuTxt(a))}"><span class="bat" style="--lvl:${accuLvl(a)}" aria-hidden="true"></span>${a.laadt || a.left <= 5 ? esc(accuKort(a)) : ''}</button>` : ''}<div class="knop"><button class="btn s g" data-a="poets" data-id="${esc(c.id)}">Poetser</button><button class="btn s g" data-a="deuk" data-id="${esc(c.id)}">Restyler</button><details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="editcar" data-id="${esc(c.id)}">Bewerken</button>${c.bron !== 'advertentie' ? `<button data-a="verkochtcar" data-id="${esc(c.id)}">${c.verkocht ? 'Toch niet verkocht' : 'Markeer als verkocht'}</button>` : ''}${a ? `<button data-a="accunu" data-id="${esc(c.id)}">Accu net opgeladen</button><button data-a="acculaden" data-id="${esc(c.id)}">${a.laadt ? 'Toch niet aan het laden' : 'Accu aan het laden'}</button><button data-a="accu" data-id="${esc(c.id)}">Accu-interval aanpassen</button>` : ''}${/^https:\/\//.test(c.url || '') ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Bekijk op website</a>` : ''}${c.verborgen ? `<button data-a="unhidecar" data-id="${esc(c.id)}">Terugzetten in voorraad</button>` : `<button class="rm" data-a="hidecar" data-id="${esc(c.id)}">Verwijderen</button>`}</div></details></div></div></article>`;
 }
 function vPoets() {
   const open = S.poets.filter(j => j.status !== 'klaar'), done = S.poets.filter(j => j.status === 'klaar');
@@ -148,9 +151,9 @@ function dJob(j) {
 
 function vAccu() {
   const L = S.cars.map(c => [c, accu(c)]).filter(([, a]) => a).sort(([x, a], [y, b]) => a.left - b.left || cName(x).localeCompare(cName(y)));
-  const nu = L.filter(([, a]) => a.left <= 1).length;
-  return `<div class="bar"><h2>12V management</h2></div>
-  <p class="note" style="margin:-10px 0 20px">Alle auto’s in voorraad, de accu die als eerste aan de lader moet staat bovenaan. ${nu ? `<strong class="late">${nu} auto${nu > 1 ? '’s moeten' : ' moet'} vandaag, morgen of al eerder aan de lader.</strong>` : 'Geen accu’s die vandaag of morgen geladen moeten worden.'} Na het laden: tik op <strong>Net opgeladen</strong>.</p>
+  const nu = L.filter(([, a]) => !a.laadt && a.left <= 1).length, laadt = L.filter(([, a]) => a.laadt).length;
+  return `<div class="bar"><h2>12V</h2></div>
+  <p class="note" style="margin:-10px 0 20px">Alle auto’s in voorraad, de accu die als eerste aan de lader moet staat bovenaan. ${nu ? `<strong class="late">${nu} auto${nu > 1 ? '’s moeten' : ' moet'} vandaag, morgen of al eerder aan de lader.</strong>` : 'Geen accu’s die vandaag of morgen geladen moeten worden.'}${laadt ? ` ${laadt} auto${laadt > 1 ? '’s staan' : ' staat'} aan de lader.` : ''} Zet je een auto aan de lader: tik op <strong>Aan het laden</strong>. Is hij vol: tik op <strong>Net opgeladen</strong>.</p>
   ${L.length ? `<div class="list">${L.map(([c, a]) => aRow(c, a)).join('')}</div>` : '<div class="empty">Geen auto’s in voorraad.</div>'}`;
 }
 function aRow(c, a) {
@@ -160,7 +163,7 @@ function aRow(c, a) {
   <div class="jb"><div class="jt"><span>${esc(cName(c))}</span>${plate(c.kenteken, 'sm')}</div>
   <div class="ast"><span class="bat" style="--lvl:${accuLvl(a)}" aria-hidden="true"></span>${esc(accuTxt(a))}</div>
   <div class="jm"><span>Laatst geladen <strong>${esc(dfmt(a.start))}</strong></span><span>Volgende keer <strong>${esc(dfmt(a.due))}</strong></span><span>Elke ${a.n} dagen</span>${c.kleur ? `<span>${esc(c.kleur)}</span>` : ''}</div></div>
-  <div class="jr"><button class="btn s klaar" data-a="accunu" data-id="${esc(c.id)}">Net opgeladen</button><details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="accu" data-id="${esc(c.id)}">Datum / interval aanpassen</button>${/^https:\/\//.test(c.url || '') ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Bekijk op website</a>` : ''}</div></details></div></div>`;
+  <div class="jr"><button class="btn s vol" data-a="accunu" data-id="${esc(c.id)}">${icoVol}Net opgeladen</button><button class="btn s laad" data-a="acculaden" data-id="${esc(c.id)}" aria-pressed="${!!a.laadt}">${icoLaad}Aan het laden</button><details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="accu" data-id="${esc(c.id)}">Datum / interval aanpassen</button>${/^https:\/\//.test(c.url || '') ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Bekijk op website</a>` : ''}</div></details></div></div>`;
 }
 
 function render() {
@@ -388,7 +391,8 @@ document.addEventListener('click', async e => {
   else if (a === 'editpoets') poetsForm(S.poets.find(j => j.id === id));
   else if (a === 'editdeuk') deukForm(S.deuk.find(j => j.id === id));
   else if (a === 'accu') accuForm(carById(id));
-  else if (a === 'accunu') { dlg.open && dlg.close(); const c = carById(id); if (c) { c.accu_geladen = today(); render(); if (await w(upd('cars', id, { accu_geladen: today() }), 'Accu geladen ✓ volgende keer ' + dfmt(dAdd(today(), c.accu_dagen || ACCU)))) { await load('cars'); render() } } }
+  else if (a === 'acculaden') { document.querySelectorAll('details.menu[open]').forEach(d => d.open = false); const c = carById(id); if (c) { const v = c.accu_laden_sinds ? null : new Date().toISOString(); c.accu_laden_sinds = v; render(); if (await w(upd('cars', id, { accu_laden_sinds: v }), v ? 'Accu staat aan de lader ⚡' : 'Niet meer aan het laden')) { await load('cars'); render() } } }
+  else if (a === 'accunu') { dlg.open && dlg.close(); const c = carById(id); if (c) { c.accu_geladen = today(); c.accu_laden_sinds = null; render(); if (await w(upd('cars', id, { accu_geladen: today(), accu_laden_sinds: null }), 'Accu geladen ✓ volgende keer ' + dfmt(dAdd(today(), c.accu_dagen || ACCU)))) { await load('cars'); render() } } }
   else if (a === 'deukprint') printDeuk();
   else if (a === 'deukalles') {
     const n = S.deuk.length; if (!n) return;

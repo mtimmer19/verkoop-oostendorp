@@ -272,7 +272,7 @@ button.tag.schade{cursor:pointer;gap:6px}button.tag.schade span{font-size:15px;l
   #print .pl{flex:1;margin-left:18px;font-weight:400;color:#555;border-bottom:1px solid #999;padding-bottom:12px}
   #print .pv{margin-top:10px;font-size:9pt;color:#666;text-align:center}
 }
-/* 12V management */
+/* 12V */
 @media(max-width:600px){.tabs .tl{display:none}}
 .n.rood{background:var(--danger);color:#fff}
 .ac{background:var(--background);border:1px solid var(--border);border-left:5px solid var(--bl,var(--border));border-radius:var(--radius-sm);padding:12px 16px 12px 12px;display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:12px 16px;align-items:center}
@@ -284,6 +284,16 @@ button.tag.schade{cursor:pointer;gap:6px}button.tag.schade span{font-size:15px;l
 .ac.bijna .ast .bat{--fill:#e0b000;--on:#1d1d1b}.ac.nu .ast .bat{--fill:var(--danger);--on:#fff}
 @media(max-width:600px){.ac{grid-template-columns:96px minmax(0,1fr)}.ac .jr{grid-column:1/-1}.ac .jr .btn.klaar{flex:1}.ac .jp{min-height:64px}}
 .btn.rood{background:var(--danger);border-color:var(--danger);color:#fff}.btn.rood:hover{box-shadow:0 0 0 4px rgba(228,86,49,.3)}
+/* 12V-knoppen: volle groene batterij en aan het laden */
+.btn .ico{flex:none;height:14px;width:auto}
+.btn.vol{background:var(--background);color:var(--text);border-color:var(--success)}.btn.vol:hover{box-shadow:none;background:var(--background-accent)}
+.btn.laad{background:var(--background);color:var(--text);border-color:var(--border)}.btn.laad .ico{color:#e0b000}.btn.laad:hover{box-shadow:none;border-color:#e0b000}
+.btn.laad[aria-pressed=true]{background:#e0b000;border-color:#e0b000;color:#1d1d1b}.btn.laad[aria-pressed=true] .ico{color:#1d1d1b}
+.ac.laadt{--bl:#e0b000}.ac.laadt .ast .bat,.accu.laadt .bat{--fill:var(--success);--on:#fff;animation:laden 2s steps(5) infinite}
+.accuinfo.laadt{border-left-color:#e0b000}
+@keyframes laden{0%{--lvl:20}20%{--lvl:40}40%{--lvl:60}60%{--lvl:80}80%,100%{--lvl:100}}
+@property --lvl{syntax:'<number>';inherits:true;initial-value:60}
+@media(max-width:600px){.ac .jr .btn.vol,.ac .jr .btn.laad{flex:1;padding:0 10px}}
 </style>
 </head>
 <body class="uit">
@@ -299,7 +309,7 @@ button.tag.schade{cursor:pointer;gap:6px}button.tag.schade span{font-size:15px;l
     <a href="#voorraad" data-v="voorraad">Voorraad <span class="n" id="n1"></span></a>
     <a href="#poetser" data-v="poetser">Poetser <span class="n" id="n2"></span></a>
     <a href="#uitdeuk" data-v="uitdeuk">Restyler <span class="n" id="n3"></span></a>
-    <a href="#accu" data-v="accu">12V <span class="tl">management</span> <span class="n rood" id="n4"></span></a>
+    <a href="#accu" data-v="accu">12V <span class="n rood" id="n4"></span></a>
   </nav>
 </header>
 <main id="main"><p class="note">Laden…</p></main>
