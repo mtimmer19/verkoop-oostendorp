@@ -91,7 +91,7 @@ function vVoorraad() {
   const F = [['alle', 'Alle auto’s'], ['online', 'Voorraad'], ['hand', 'Handmatig'], ['verkocht', 'Verkocht'], ['off', 'Offline / van de site'], ['verborgen', 'Verwijderd']];
   const due = accuDue().length;
   return `<div class="bar"><h2>Voorraad</h2>
-  <input type="search" id="q" placeholder="Zoek merk, model, kenteken, kleur…" value="${esc(S.q)}" aria-label="Zoeken">
+  <div class="zk"><input type="search" id="q" placeholder="Zoek merk, model, kenteken, kleur…" value="${esc(S.q)}" aria-label="Zoeken"><button type="button" class="wis" data-a="wisq" aria-label="Zoekveld leegmaken" title="Leegmaken"${S.q ? '' : ' hidden'}></button></div>
   <button class="btn plus ic" data-a="newcar" aria-label="Zelf auto toevoegen"><span class="lt">Zelf auto toevoegen</span></button>
   <details class="menu fl"><summary class="btn g dd${S.s !== 'naam' ? ' on' : ''}" title="Sorteer: ${esc((SO.find(o => o[0] === S.s) || SO[0])[1])}">Sorteer</summary><div class="mn">${SO.map(([k, t]) => `<button data-sort="${k}" aria-pressed="${S.s === k}">${t}</button>`).join('')}</div></details>
   <details class="menu fl"><summary class="btn g dd${S.f !== 'alle' ? ' on' : ''}" title="Filter: ${esc((F.find(f => f[0] === S.f) || F[0])[1])}">Filter</summary><div class="mn">${F.map(([k, t]) => `<button data-f="${k}" aria-pressed="${S.f === k}">${t}</button>`).join('')}</div></details></div>
@@ -191,20 +191,22 @@ const fv = (n, v) => { const el = frm.elements[n]; if (el && v != null) el.value
 // Zoekbare autokeuze (poetser / restyler): typen om te zoeken, pijltje voor de hele lijst
 const norm = v => String(v ?? '').toLowerCase().replace(/[-‐–\s]/g, '');
 const pickerHtml = () => `<div class="w cp"><div class="lab">Auto</div>
-  <div class="cpbox"><input type="search" class="cpq" placeholder="Zoek merk, model, kenteken, kleur…" autocomplete="off" aria-label="Auto zoeken"><button type="button" class="cpdd" aria-label="Toon alle auto’s"></button></div>
+  <div class="cpbox"><input type="search" class="cpq" placeholder="Zoek merk, model, kenteken, kleur…" autocomplete="off" aria-label="Auto zoeken"><button type="button" class="wis cpx" aria-label="Zoekveld leegmaken" title="Leegmaken" hidden></button><button type="button" class="cpdd" aria-label="Toon alle auto’s"></button></div>
   <input type="hidden" name="car_id"><div class="cpl" role="listbox" hidden></div></div>`;
 function initPicker(sel) {
   const box = frm.querySelector('.cp'), q = box.querySelector('.cpq'), hid = box.querySelector('[name=car_id]'), list = box.querySelector('.cpl');
   const all = S.cars.filter(c => inVoorraad(c) || c.id === sel).sort((a, b) => cName(a).localeCompare(cName(b)));
   let hits = [];
-  const pick = c => { hid.value = c ? c.id : ''; q.value = c ? cShort(c) : ''; box.classList.toggle('gekozen', !!c); list.hidden = true };
+  const x = box.querySelector('.cpx'), wisZicht = () => { x.hidden = !q.value };
+  const pick = c => { hid.value = c ? c.id : ''; q.value = c ? cShort(c) : ''; box.classList.toggle('gekozen', !!c); list.hidden = true; wisZicht() };
+  x.addEventListener('click', () => { pick(null); q.focus(); show('') });
   const show = term => {
     const t = norm(term);
     hits = t ? all.filter(c => norm([c.merk, c.model, c.uitvoering, c.kenteken, c.kleur, c.jaar].join(' ')).includes(t)) : all;
     list.innerHTML = hits.length ? hits.map(c => { const f = /^https:\/\//.test(c.foto || '') ? c.foto : ''; return `<button type="button" role="option" data-car="${esc(c.id)}" aria-selected="${c.id === hid.value}">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : '<span class="ph"></span>'}<span class="nm"><strong>${esc(cName(c))}${isVerkocht(c) ? ' <span class="tag k">Verkocht</span>' : ''}</strong><span class="js">${esc([c.kleur, c.jaar, km(c.km)].filter(Boolean).join(' · '))}</span></span>${plate(c.kenteken, 'sm')}</button>` }).join('') : '<p class="note" style="padding:10px 12px;margin:0">Geen auto gevonden. Typ hieronder een omschrijving.</p>';
     list.hidden = false;
   };
-  q.addEventListener('input', () => { hid.value = ''; box.classList.remove('gekozen'); show(q.value) });
+  q.addEventListener('input', () => { hid.value = ''; box.classList.remove('gekozen'); wisZicht(); show(q.value) });
   q.addEventListener('focus', () => { if (!hid.value) show(q.value) });
   q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (hits.length && !list.hidden) pick(hits[0]) } else if (e.key === 'Escape' && !list.hidden) { e.preventDefault(); e.stopPropagation(); list.hidden = true } });
   box.querySelector('.cpdd').addEventListener('click', () => { if (list.hidden) { show(hid.value ? '' : q.value); q.focus() } else list.hidden = true });
@@ -378,6 +380,7 @@ document.addEventListener('click', async e => {
   if (b.dataset.f) { S.f = b.dataset.f; return render() }
   if (b.dataset.sort) { S.s = b.dataset.sort; try { localStorage.setItem('sorteer', S.s) } catch { } return render() }
   const a = b.dataset.a, id = b.dataset.id, col = b.dataset.c, coll = col === 'poets' ? S.poets : S.deuk;
+  if (a === 'wisq') { S.q = ''; render(); const q = $('#q'); q && q.focus(); return }
   if (a === 'newcar') carForm();
   else if (a === 'editcar') carForm(carById(id));
   else if (a === 'poets') poetsForm(null, id);
