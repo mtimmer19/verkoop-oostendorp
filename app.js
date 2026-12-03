@@ -153,7 +153,7 @@ function vAccu() {
   const L = S.cars.map(c => [c, accu(c)]).filter(([, a]) => a).sort(([x, a], [y, b]) => a.left - b.left || cName(x).localeCompare(cName(y)));
   const nu = L.filter(([, a]) => !a.laadt && a.left <= 1).length, laadt = L.filter(([, a]) => a.laadt).length;
   return `<div class="bar"><h2>12V</h2></div>
-  <p class="note" style="margin:-10px 0 20px">Alle auto’s in voorraad, de accu die als eerste aan de lader moet staat bovenaan. ${nu ? `<strong class="late">${nu} auto${nu > 1 ? '’s moeten' : ' moet'} vandaag, morgen of al eerder aan de lader.</strong>` : 'Geen accu’s die vandaag of morgen geladen moeten worden.'}${laadt ? ` ${laadt} auto${laadt > 1 ? '’s staan' : ' staat'} aan de lader.` : ''} Zet je een auto aan de lader: tik op <strong>Aan het laden</strong>. Is hij vol: tik op <strong>Net opgeladen</strong>.</p>
+  <p class="note" style="margin:-10px 0 20px">Alle auto’s in voorraad, de accu die als eerste aan de lader moet staat bovenaan. ${nu ? `<strong class="late">${nu} auto${nu > 1 ? '’s moeten' : ' moet'} vandaag, morgen of al eerder aan de lader.</strong>` : 'Geen accu’s die vandaag of morgen geladen moeten worden.'}${laadt ? ` ${laadt} auto${laadt > 1 ? '’s staan' : ' staat'} aan de lader.` : ''} Zet je een auto aan de lader: tik op <strong>Aan het laden</strong>. Is hij vol: tik op het <strong>groene vinkje</strong>.</p>
   ${L.length ? `<div class="list">${L.map(([c, a]) => aRow(c, a)).join('')}</div>` : '<div class="empty">Geen auto’s in voorraad.</div>'}`;
 }
 function aRow(c, a) {
@@ -163,7 +163,7 @@ function aRow(c, a) {
   <div class="jb"><div class="jt"><span>${esc(cName(c))}</span>${plate(c.kenteken, 'sm')}</div>
   <div class="ast"><span class="bat" style="--lvl:${accuLvl(a)}" aria-hidden="true"></span>${esc(accuTxt(a))}</div>
   <div class="jm"><span>Laatst geladen <strong>${esc(dfmt(a.start))}</strong></span><span>Volgende keer <strong>${esc(dfmt(a.due))}</strong></span><span>Elke ${a.n} dagen</span>${c.kleur ? `<span>${esc(c.kleur)}</span>` : ''}</div></div>
-  <div class="jr"><button class="btn s vol" data-a="accunu" data-id="${esc(c.id)}">${icoVol}Net opgeladen</button><button class="btn s laad" data-a="acculaden" data-id="${esc(c.id)}" aria-pressed="${!!a.laadt}">${icoLaad}Aan het laden</button><details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="accu" data-id="${esc(c.id)}">Datum / interval aanpassen</button>${/^https:\/\//.test(c.url || '') ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Bekijk op website</a>` : ''}</div></details></div></div>`;
+  <div class="jr"><button class="btn s laad" data-a="acculaden" data-id="${esc(c.id)}" aria-pressed="${!!a.laadt}">${icoLaad}Aan het laden</button><button class="btn s vink" data-a="accunu" data-id="${esc(c.id)}" aria-label="Net opgeladen" title="Net opgeladen"></button><details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="accu" data-id="${esc(c.id)}">Datum / interval aanpassen</button>${/^https:\/\//.test(c.url || '') ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Bekijk op website</a>` : ''}</div></details></div></div>`;
 }
 
 function render() {
