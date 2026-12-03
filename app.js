@@ -268,17 +268,17 @@ function carForm(c) {
 }
 function laadForm(c) {
   const a = accu(c); if (!a) return;
-  const lok = t => { const d = new Date(t - new Date(t).getTimezoneOffset() * 6e4); return d.toISOString().slice(0, 16) };
-  const nu = Date.now();
+  const tijd = t => klok(t), nu = Date.now();
   modal(`<h2>Aan de lader · ${esc(cName(c))}</h2>
-  <label class="w">Aan de lader gezet op<input type="datetime-local" name="sinds" required max="${lok(nu)}" min="${lok(nu - 7 * 864e5)}"></label>
-  <p class="note w">De accu is 4 uur na deze tijd vol. Is die tijd al voorbij, dan zie je meteen dat hij vol is.</p>`, async d => {
-    const t = new Date(d.sinds); if (isNaN(t)) return toast('Ongeldige tijd');
-    const v = new Date(Math.min(t.getTime(), Date.now())).toISOString(); vraagMelding();
+  <label class="w">Aan de lader gezet om<input type="time" name="sinds" required></label>
+  <p class="note w">De accu is 4 uur na deze tijd vol. Is die tijd al voorbij, dan zie je meteen dat hij vol is. Een tijd die later is dan nu telt als gisteren.</p>`, async d => {
+    const [u, m] = String(d.sinds).split(':').map(Number); if (isNaN(u) || isNaN(m)) return toast('Ongeldige tijd');
+    const t = new Date(); t.setHours(u, m, 0, 0); if (t.getTime() > Date.now()) t.setDate(t.getDate() - 1);
+    const v = t.toISOString(); vraagMelding();
     c.accu_laden_sinds = v; render();
     if (await w(upd('cars', c.id, { accu_laden_sinds: v }), `Aan de lader sinds ${klok(v)} · vol om ${klok(new Date(v).getTime() + LAADTIJD)}`)) { await load('cars'); render(); checkVol() }
   });
-  fv('sinds', lok(a.laadt ? new Date(a.laadt).getTime() : nu - 36e5));
+  fv('sinds', tijd(a.laadt ? new Date(a.laadt).getTime() : nu - 36e5));
 }
 function accuForm(c) {
   const a = accu(c); if (!a) return;
