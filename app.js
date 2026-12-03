@@ -39,6 +39,11 @@ const accuKort = a => a.left === 0 ? 'Vandaag' : `${a.left} dag${Math.abs(a.left
 const accuCls = a => a.left <= 1 ? 'nu' : a.left <= 5 ? 'bijna' : '';
 // Batterijniveau: loopt rustig leeg van 100% (net geladen) naar 20% bij 5 dagen, daarna verder; rood = klein restje
 const accuLvl = a => a.left <= 1 ? 12 : Math.round(Math.min(100, Math.max(6, 20 + 80 * (a.left - 5) / Math.max(1, a.n - 5))));
+// Verkocht maar nog op de website (staat dus nog op het terrein): telt mee in de voorraad en is te kiezen voor poetser/restyler.
+// Verdwijnt hij van de site, dan krijgt hij bij de sync geen nieuwe last_seen meer en gaat hij naar "Offline / verkocht".
+const opSite = c => { const at = S.sync?.at, ls = c.last_seen; return !at || !ls || new Date(ls) >= new Date(at) - 6e5 };
+const isVerkocht = c => !!c && !c.verborgen && c.bron === 'advertentie' && c.verkocht && c.online === false && opSite(c);
+const inVoorraad = c => !!c && !c.verborgen && (c.online !== false || isVerkocht(c));
 const accuDue = () => S.cars.map(c => [c, accu(c)]).filter(([, a]) => a && a.left <= 1);
 
 /* ---------- data ---------- */
@@ -73,7 +78,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && me
 /* ---------- views ---------- */
 function vVoorraad() {
   const q = S.q.toLowerCase().replace(/[-‐–]/g, '').trim();
-  let L = S.f === 'verborgen' ? S.cars.filter(c => c.verborgen) : S.f === 'accu' ? S.cars.filter(c => { const a = accu(c); return a && a.left <= 5 }) : S.cars.filter(c => !c.verborgen).filter(c => S.f === 'alle' ? c.online !== false : S.f === 'online' ? c.bron === 'advertentie' && c.online !== false : S.f === 'hand' ? c.bron !== 'advertentie' : c.online === false);
+  let L = S.f === 'verborgen' ? S.cars.filter(c => c.verborgen) : S.f === 'accu' ? S.cars.filter(c => { const a = accu(c); return a && a.left <= 5 }) : S.f === 'alle' ? S.cars.filter(inVoorraad) : S.f === 'verkocht' ? S.cars.filter(isVerkocht) : S.cars.filter(c => !c.verborgen).filter(c => S.f === 'online' ? c.bron === 'advertentie' && c.online !== false : S.f === 'hand' ? c.bron !== 'advertentie' : c.online === false && !isVerkocht(c));
   if (q) L = L.filter(c => [c.merk, c.model, c.uitvoering, c.kenteken, c.kleur, c.jaar].join(' ').toLowerCase().replace(/[-‐–]/g, '').includes(q));
   const nm = (a, b) => cName(a).localeCompare(cName(b)) || (a.km || 0) - (b.km || 0);
   const num = (f, r) => (a, b) => { const x = f(a), y = f(b); return x == null && y == null ? nm(a, b) : x == null ? 1 : y == null ? -1 : (r ? y - x : x - y) || nm(a, b) };
@@ -81,7 +86,7 @@ function vVoorraad() {
   const SRT = { naam: nm, nieuw: (a, b) => String(b.toegevoegd || '').localeCompare(String(a.toegevoegd || '')) || nm(a, b), 'accu-laag': num(accuLeft), 'accu-hoog': num(accuLeft, 1), 'prijs-op': num(c => c.prijs), 'prijs-af': num(c => c.prijs, 1), 'km-op': num(c => c.km), 'km-af': num(c => c.km, 1) };
   L.sort(S.f === 'accu' && S.s === 'naam' ? num(accuLeft) : SRT[S.s] || nm);
   const SO = [['naam', 'Merk A–Z'], ['nieuw', 'Nieuwst binnen'], ['accu-laag', 'Accu: eerst laden'], ['accu-hoog', 'Accu: langst vol'], ['prijs-op', 'Prijs: laag → hoog'], ['prijs-af', 'Prijs: hoog → laag'], ['km-op', 'Km-stand: laag → hoog'], ['km-af', 'Km-stand: hoog → laag']];
-  const F = [['alle', 'In voorraad'], ['online', 'Online'], ['hand', 'Handmatig'], ['off', 'Offline / verkocht'], ['verborgen', 'Verwijderd']];
+  const F = [['alle', 'In voorraad'], ['online', 'Online'], ['hand', 'Handmatig'], ['verkocht', 'Verkocht'], ['off', 'Offline / van de site'], ['verborgen', 'Verwijderd']];
   const due = accuDue().length;
   return `<div class="bar"><h2>Voorraad</h2>
   <input type="search" id="q" placeholder="Zoek merk, model, kenteken, kleur…" value="${esc(S.q)}" aria-label="Zoeken">
@@ -91,12 +96,12 @@ function vVoorraad() {
   ${due ? `<a class="alert" href="#accu" style="text-decoration:none"><span class="bat" aria-hidden="true"></span><span><strong>${due} auto${due > 1 ? '’s moeten' : ' moet'} aan de acculader</strong><span class="js">Bekijk in 12V management</span></span></a>` : ''}
   ${S.f === 'accu' ? '<p class="note" style="margin:-10px 0 20px">Auto’s waarvan de accu nu of binnen 5 dagen geladen moet worden. Na het laden: tik op het accu-label en kies “Net opgeladen”.</p>' : ''}
   ${L.length ? `<div class="grid">${L.map(cCard).join('')}</div>` : `<div class="empty">${S.f === 'accu' ? 'Alle accu’s zijn op tijd geladen. 👍' : S.cars.length ? 'Geen auto’s gevonden met dit filter.' : 'Nog geen auto’s. De auto’s van oostendorpommen.nl worden automatisch ingeladen; je kunt ook zelf een auto toevoegen.'}</div>`}
-  <p class="note">${S.cars.filter(c => c.online !== false && !c.verborgen).length} auto’s in voorraad · ${S.cars.filter(c => c.bron !== 'advertentie').length} handmatig toegevoegd</p>`;
+  <p class="note">${S.cars.filter(c => c.online !== false && !c.verborgen).length} auto’s te koop · ${S.cars.filter(isVerkocht).length} verkocht · ${S.cars.filter(c => c.bron !== 'advertentie').length} handmatig toegevoegd</p>`;
 }
 function cCard(c) {
-  const p = openJobs(S.poets, c.id), d = openJobs(S.deuk, c.id), a = accu(c);
+  const p = openJobs(S.poets, c.id), d = openJobs(S.deuk, c.id), a = accu(c), vk = isVerkocht(c);
   const foto = /^https:\/\//.test(c.foto || '') ? `<div class="pic"><img src="${esc(c.foto)}" alt="" loading="lazy">${c.verkocht ? '<span class="lbl">Verkocht</span>' : c.online === false ? '<span class="lbl">Offline</span>' : ''}</div>` : '';
-  return `<article class="car${c.online === false ? ' off' : ''}">${foto}<div class="cb">
+  return `<article class="car${c.online === false && !vk ? ' off' : ''}">${foto}<div class="cb">
   <div class="row top1"><h3>${esc(cName(c))}</h3><span class="price">${esc(eur(c.prijs))}</span></div>
   ${c.uitvoering ? `<div class="uitv">${esc(c.uitvoering)}</div>` : ''}
   <div class="meta">${[c.jaar, km(c.km), c.brandstof, c.transmissie, c.vermogen, c.kleur].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('')}</div>
@@ -188,13 +193,13 @@ const pickerHtml = () => `<div class="w cp"><div class="lab">Auto</div>
   <input type="hidden" name="car_id"><div class="cpl" role="listbox" hidden></div></div>`;
 function initPicker(sel) {
   const box = frm.querySelector('.cp'), q = box.querySelector('.cpq'), hid = box.querySelector('[name=car_id]'), list = box.querySelector('.cpl');
-  const all = S.cars.filter(c => (c.online !== false && !c.verborgen) || c.id === sel).sort((a, b) => cName(a).localeCompare(cName(b)));
+  const all = S.cars.filter(c => inVoorraad(c) || c.id === sel).sort((a, b) => cName(a).localeCompare(cName(b)));
   let hits = [];
   const pick = c => { hid.value = c ? c.id : ''; q.value = c ? cShort(c) : ''; box.classList.toggle('gekozen', !!c); list.hidden = true };
   const show = term => {
     const t = norm(term);
     hits = t ? all.filter(c => norm([c.merk, c.model, c.uitvoering, c.kenteken, c.kleur, c.jaar].join(' ')).includes(t)) : all;
-    list.innerHTML = hits.length ? hits.map(c => { const f = /^https:\/\//.test(c.foto || '') ? c.foto : ''; return `<button type="button" role="option" data-car="${esc(c.id)}" aria-selected="${c.id === hid.value}">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : '<span class="ph"></span>'}<span class="nm"><strong>${esc(cName(c))}</strong><span class="js">${esc([c.kleur, c.jaar, km(c.km)].filter(Boolean).join(' · '))}</span></span>${plate(c.kenteken, 'sm')}</button>` }).join('') : '<p class="note" style="padding:10px 12px;margin:0">Geen auto gevonden. Typ hieronder een omschrijving.</p>';
+    list.innerHTML = hits.length ? hits.map(c => { const f = /^https:\/\//.test(c.foto || '') ? c.foto : ''; return `<button type="button" role="option" data-car="${esc(c.id)}" aria-selected="${c.id === hid.value}">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : '<span class="ph"></span>'}<span class="nm"><strong>${esc(cName(c))}${isVerkocht(c) ? ' <span class="tag k">Verkocht</span>' : ''}</strong><span class="js">${esc([c.kleur, c.jaar, km(c.km)].filter(Boolean).join(' · '))}</span></span>${plate(c.kenteken, 'sm')}</button>` }).join('') : '<p class="note" style="padding:10px 12px;margin:0">Geen auto gevonden. Typ hieronder een omschrijving.</p>';
     list.hidden = false;
   };
   q.addEventListener('input', () => { hid.value = ''; box.classList.remove('gekozen'); show(q.value) });
