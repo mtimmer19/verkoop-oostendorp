@@ -86,7 +86,7 @@ function vVoorraad() {
   const SRT = { naam: nm, nieuw: (a, b) => String(b.toegevoegd || '').localeCompare(String(a.toegevoegd || '')) || nm(a, b), 'accu-laag': num(accuLeft), 'accu-hoog': num(accuLeft, 1), 'prijs-op': num(c => c.prijs), 'prijs-af': num(c => c.prijs, 1), 'km-op': num(c => c.km), 'km-af': num(c => c.km, 1) };
   L.sort(S.f === 'accu' && S.s === 'naam' ? num(accuLeft) : SRT[S.s] || nm);
   const SO = [['naam', 'Merk A–Z'], ['nieuw', 'Nieuwst binnen'], ['accu-laag', 'Accu: eerst laden'], ['accu-hoog', 'Accu: langst vol'], ['prijs-op', 'Prijs: laag → hoog'], ['prijs-af', 'Prijs: hoog → laag'], ['km-op', 'Km-stand: laag → hoog'], ['km-af', 'Km-stand: hoog → laag']];
-  const F = [['alle', 'In voorraad'], ['online', 'Online'], ['hand', 'Handmatig'], ['verkocht', 'Verkocht'], ['off', 'Offline / van de site'], ['verborgen', 'Verwijderd']];
+  const F = [['alle', 'Alle auto’s'], ['online', 'Voorraad'], ['hand', 'Handmatig'], ['verkocht', 'Verkocht'], ['off', 'Offline / van de site'], ['verborgen', 'Verwijderd']];
   const due = accuDue().length;
   return `<div class="bar"><h2>Voorraad</h2>
   <input type="search" id="q" placeholder="Zoek merk, model, kenteken, kleur…" value="${esc(S.q)}" aria-label="Zoeken">
