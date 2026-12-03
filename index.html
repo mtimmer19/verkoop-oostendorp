@@ -289,10 +289,11 @@ button.tag.schade{cursor:pointer;gap:6px}button.tag.schade span{font-size:15px;l
 .btn.vol{background:var(--background);color:var(--text);border-color:var(--success)}.btn.vol:hover{box-shadow:none;background:var(--background-accent)}
 .btn.laad{background:var(--background);color:var(--text);border-color:var(--border)}.btn.laad .ico{color:#e0b000}.btn.laad:hover{box-shadow:none;border-color:#e0b000}
 .btn.laad[aria-pressed=true]{background:#e0b000;border-color:#e0b000;color:#1d1d1b}.btn.laad[aria-pressed=true] .ico{color:#1d1d1b}
-.ac.laadt{--bl:#e0b000}.ac.laadt .ast .bat,.accu.laadt .bat{--fill:var(--success);--on:#fff;animation:laden 2s steps(5) infinite}
+.ac.laadt{--bl:#e0b000}.ac.laadt .ast .bat,.accu.laadt .bat{--fill:var(--success);--on:#fff}
+.ac.vol{--bl:var(--success)}.ac.vol .ast{color:var(--success)}.ac.vol .ast .bat,.accu.vol .bat{--fill:var(--success);--on:#fff;animation:knip 1.2s ease-in-out infinite}.accuinfo.vol{border-left-color:var(--success)}
+.alert.vol{border-left-color:var(--success)}.alert.vol:hover{border-color:var(--success)}.alert.vol .bat{color:var(--success);--fill:var(--success);--on:#fff}
+@keyframes knip{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.ac.vol .ast .bat,.accu.vol .bat{animation:none}}
 .accuinfo.laadt{border-left-color:#e0b000}
-@keyframes laden{0%{--lvl:20}20%{--lvl:40}40%{--lvl:60}60%{--lvl:80}80%,100%{--lvl:100}}
-@property --lvl{syntax:'<number>';inherits:true;initial-value:60}
 .btn.vink{width:40px;padding:0;background:var(--background);border-color:var(--success)}.btn.vink::before{content:"";width:16px;height:12px;background:var(--success);-webkit-mask:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 10'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2.2' d='m1 5 4 4 7-8'/%3E%3C/svg%3E") no-repeat center/contain;mask:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 10'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2.2' d='m1 5 4 4 7-8'/%3E%3C/svg%3E") no-repeat center/contain}.btn.vink:hover{box-shadow:none;background:var(--background-accent)}
 @media(max-width:600px){.ac .jr .btn.laad{flex:1;padding:0 10px}.ac .jr .btn.vink{flex:none;width:46px}}
 </style>
