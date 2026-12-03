@@ -30,7 +30,7 @@ const ACCU = 28;
 const dAdd = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) };
 const dDiff = (a, b) => Math.round((new Date(a + 'T12:00') - new Date(b + 'T12:00')) / 864e5);
 function accu(c) {
-  if (!c || c.online === false || c.verborgen) return null;
+  if (!c || c.online === false || c.verkocht || c.verborgen) return null;
   const start = c.accu_geladen || String(c.toegevoegd || '').slice(0, 10) || today(), n = c.accu_dagen || ACCU, due = dAdd(start, n);
   return { start, n, due, left: dDiff(due, today()) };
 }
@@ -42,8 +42,10 @@ const accuLvl = a => a.left <= 1 ? 12 : Math.round(Math.min(100, Math.max(6, 20 
 // Verkocht maar nog op de website (staat dus nog op het terrein): telt mee in de voorraad en is te kiezen voor poetser/restyler.
 // Verdwijnt hij van de site, dan krijgt hij bij de sync geen nieuwe last_seen meer en gaat hij naar "Offline / verkocht".
 const opSite = c => { const at = S.sync?.at, ls = c.last_seen; return !at || !ls || new Date(ls) >= new Date(at) - 6e5 };
-const isVerkocht = c => !!c && !c.verborgen && c.bron === 'advertentie' && c.verkocht && c.online === false && opSite(c);
-const inVoorraad = c => !!c && !c.verborgen && (c.online !== false || isVerkocht(c));
+// Zelf toegevoegde auto: verkocht zodra hij als verkocht is gemarkeerd (blijft staan tot je hem verwijdert)
+const isVerkocht = c => !!c && !c.verborgen && !!c.verkocht && (c.bron !== 'advertentie' || (c.online === false && opSite(c)));
+const teKoop = c => !!c && !c.verborgen && c.online !== false && !c.verkocht;
+const inVoorraad = c => teKoop(c) || isVerkocht(c);
 const accuDue = () => S.cars.map(c => [c, accu(c)]).filter(([, a]) => a && a.left <= 1);
 
 /* ---------- data ---------- */
@@ -78,7 +80,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && me
 /* ---------- views ---------- */
 function vVoorraad() {
   const q = S.q.toLowerCase().replace(/[-‐–]/g, '').trim();
-  let L = S.f === 'verborgen' ? S.cars.filter(c => c.verborgen) : S.f === 'accu' ? S.cars.filter(c => { const a = accu(c); return a && a.left <= 5 }) : S.f === 'alle' ? S.cars.filter(inVoorraad) : S.f === 'verkocht' ? S.cars.filter(isVerkocht) : S.cars.filter(c => !c.verborgen).filter(c => S.f === 'online' ? c.bron === 'advertentie' && c.online !== false : S.f === 'hand' ? c.bron !== 'advertentie' : c.online === false && !isVerkocht(c));
+  let L = S.f === 'verborgen' ? S.cars.filter(c => c.verborgen) : S.f === 'accu' ? S.cars.filter(c => { const a = accu(c); return a && a.left <= 5 }) : S.f === 'alle' ? S.cars.filter(inVoorraad) : S.f === 'verkocht' ? S.cars.filter(isVerkocht) : S.cars.filter(c => !c.verborgen).filter(c => S.f === 'online' ? teKoop(c) : S.f === 'hand' ? c.bron !== 'advertentie' : c.online === false && !isVerkocht(c));
   if (q) L = L.filter(c => [c.merk, c.model, c.uitvoering, c.kenteken, c.kleur, c.jaar].join(' ').toLowerCase().replace(/[-‐–]/g, '').includes(q));
   const nm = (a, b) => cName(a).localeCompare(cName(b)) || (a.km || 0) - (b.km || 0);
   const num = (f, r) => (a, b) => { const x = f(a), y = f(b); return x == null && y == null ? nm(a, b) : x == null ? 1 : y == null ? -1 : (r ? y - x : x - y) || nm(a, b) };
@@ -96,19 +98,19 @@ function vVoorraad() {
   ${due ? `<a class="alert" href="#accu" style="text-decoration:none"><span class="bat" aria-hidden="true"></span><span><strong>${due} auto${due > 1 ? '’s moeten' : ' moet'} aan de acculader</strong><span class="js">Bekijk in 12V management</span></span></a>` : ''}
   ${S.f === 'accu' ? '<p class="note" style="margin:-10px 0 20px">Auto’s waarvan de accu nu of binnen 5 dagen geladen moet worden. Na het laden: tik op het accu-label en kies “Net opgeladen”.</p>' : ''}
   ${L.length ? `<div class="grid">${L.map(cCard).join('')}</div>` : `<div class="empty">${S.f === 'accu' ? 'Alle accu’s zijn op tijd geladen. 👍' : S.cars.length ? 'Geen auto’s gevonden met dit filter.' : 'Nog geen auto’s. De auto’s van oostendorpommen.nl worden automatisch ingeladen; je kunt ook zelf een auto toevoegen.'}</div>`}
-  <p class="note">${S.cars.filter(c => c.online !== false && !c.verborgen).length} auto’s te koop · ${S.cars.filter(isVerkocht).length} verkocht · ${S.cars.filter(c => c.bron !== 'advertentie').length} handmatig toegevoegd</p>`;
+  <p class="note">${S.cars.filter(teKoop).length} auto’s te koop · ${S.cars.filter(isVerkocht).length} verkocht · ${S.cars.filter(c => c.bron !== 'advertentie').length} handmatig toegevoegd</p>`;
 }
 function cCard(c) {
   const p = openJobs(S.poets, c.id), d = openJobs(S.deuk, c.id), a = accu(c);
   const foto = /^https:\/\//.test(c.foto || '') ? `<div class="pic"><img src="${esc(c.foto)}" alt="" loading="lazy">${c.verkocht ? '<span class="lbl">Verkocht</span>' : c.online === false ? '<span class="lbl">Offline</span>' : ''}</div>` : '';
-  return `<article class="car${c.online === false ? ' off' : ''}">${foto}<div class="cb">
+  return `<article class="car${c.online === false || c.verkocht ? ' off' : ''}">${foto}<div class="cb">
   <div class="row top1"><h3>${esc(cName(c))}</h3><span class="price">${esc(eur(c.prijs))}</span></div>
   ${c.uitvoering ? `<div class="uitv">${esc(c.uitvoering)}</div>` : ''}
   <div class="meta">${[c.jaar, km(c.km), c.brandstof, c.transmissie, c.vermogen, c.kleur].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('')}</div>
-  <div class="row">${c.bron !== 'advertentie' ? '<span class="tag">Handmatig</span>' : ''}${c.online === false && !foto ? `<span class="tag k">${c.verkocht ? 'Verkocht' : 'Offline'}</span>` : ''}
+  <div class="row">${c.bron !== 'advertentie' ? '<span class="tag">Handmatig</span>' : ''}${(c.online === false || c.verkocht) && !foto ? `<span class="tag k">${c.verkocht ? 'Verkocht' : 'Offline'}</span>` : ''}
   ${p.length ? `<span class="tag r">Poetser: ${esc(PST.find(s => s[0] === p[0].status)?.[1] || '')}</span>` : ''}${S.deuk.some(j => j.car_id === c.id) ? '<span class="tag r">Restyler</span>' : ''}</div>
   ${c.notitie ? `<div class="note">${esc(c.notitie)}</div>` : ''}</div>
-  <div class="acts">${plate(c.kenteken, 'big')}${a ? `<button class="accu ${accuCls(a) || 'ok'}" data-a="accu" data-id="${esc(c.id)}" title="${esc(accuTxt(a))} · laatst geladen ${esc(dfmt(a.start))} · elke ${a.n} dagen" aria-label="${esc(accuTxt(a))}"><span class="bat" style="--lvl:${accuLvl(a)}" aria-hidden="true"></span>${a.left <= 5 ? esc(accuKort(a)) : ''}</button>` : ''}<div class="knop"><button class="btn s g" data-a="poets" data-id="${esc(c.id)}">Poetser</button><button class="btn s g" data-a="deuk" data-id="${esc(c.id)}">Restyler</button><details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="editcar" data-id="${esc(c.id)}">Bewerken</button>${a ? `<button data-a="accunu" data-id="${esc(c.id)}">Accu net opgeladen</button><button data-a="accu" data-id="${esc(c.id)}">Accu-interval aanpassen</button>` : ''}${/^https:\/\//.test(c.url || '') ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Bekijk op website</a>` : ''}${c.verborgen ? `<button data-a="unhidecar" data-id="${esc(c.id)}">Terugzetten in voorraad</button>` : `<button class="rm" data-a="hidecar" data-id="${esc(c.id)}">Verwijderen</button>`}</div></details></div></div></article>`;
+  <div class="acts">${plate(c.kenteken, 'big')}${a ? `<button class="accu ${accuCls(a) || 'ok'}" data-a="accu" data-id="${esc(c.id)}" title="${esc(accuTxt(a))} · laatst geladen ${esc(dfmt(a.start))} · elke ${a.n} dagen" aria-label="${esc(accuTxt(a))}"><span class="bat" style="--lvl:${accuLvl(a)}" aria-hidden="true"></span>${a.left <= 5 ? esc(accuKort(a)) : ''}</button>` : ''}<div class="knop"><button class="btn s g" data-a="poets" data-id="${esc(c.id)}">Poetser</button><button class="btn s g" data-a="deuk" data-id="${esc(c.id)}">Restyler</button><details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="editcar" data-id="${esc(c.id)}">Bewerken</button>${c.bron !== 'advertentie' ? `<button data-a="verkochtcar" data-id="${esc(c.id)}">${c.verkocht ? 'Toch niet verkocht' : 'Markeer als verkocht'}</button>` : ''}${a ? `<button data-a="accunu" data-id="${esc(c.id)}">Accu net opgeladen</button><button data-a="accu" data-id="${esc(c.id)}">Accu-interval aanpassen</button>` : ''}${/^https:\/\//.test(c.url || '') ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Bekijk op website</a>` : ''}${c.verborgen ? `<button data-a="unhidecar" data-id="${esc(c.id)}">Terugzetten in voorraad</button>` : `<button class="rm" data-a="hidecar" data-id="${esc(c.id)}">Verwijderen</button>`}</div></details></div></div></article>`;
 }
 function vPoets() {
   const open = S.poets.filter(j => j.status !== 'klaar'), done = S.poets.filter(j => j.status === 'klaar');
@@ -166,7 +168,7 @@ function render() {
   const view = ['voorraad', 'poetser', 'uitdeuk', 'accu'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'voorraad';
   document.querySelectorAll('#tabs a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === view));
   const np = S.poets.filter(j => j.status !== 'klaar').length, nd = S.deuk.length;
-  $('#n1').textContent = S.cars.filter(c => c.online !== false && !c.verborgen).length; $('#n2').textContent = np; $('#n3').textContent = nd;
+  $('#n1').textContent = S.cars.filter(teKoop).length; $('#n2').textContent = np; $('#n3').textContent = nd;
   const na = accuDue().length; $('#n4').textContent = na;
   $('#n2').hidden = !np; $('#n3').hidden = !nd; $('#n4').hidden = !na;
   const focus = document.activeElement?.id === 'q', pos = focus ? $('#q').selectionStart : 0;
@@ -402,6 +404,7 @@ document.addEventListener('click', async e => {
   else if (a === 'tick') { const j = coll.find(x => x.id === id); if (j) { j.status = j.status === 'klaar' ? (col === 'poets' ? 'wacht' : 'wegbrengen') : 'klaar'; render(); w(upd(col, id, { status: j.status })) } }
   else if (a === 'st') { const j = coll.find(x => x.id === id); if (j && j.status !== b.dataset.s) { j.status = b.dataset.s; render(); w(upd(col, id, { status: j.status })) } }
   else if (a === 'hidecar') { if (b.dataset.sure) { const c = carById(id); const ok = c && c.bron !== 'advertentie' ? await w(del('cars', id), 'Auto verwijderd') : await w(upd('cars', id, { verborgen: true }), 'Auto verwijderd; komt niet terug bij de sync'); if (ok) { await load('cars'); render() } } else { b.dataset.sure = 1; b.textContent = 'Zeker weten? Klik nogmaals' } }
+  else if (a === 'verkochtcar') { const c = carById(id); if (c && c.bron !== 'advertentie' && await w(upd('cars', id, { verkocht: !c.verkocht }), c.verkocht ? 'Weer te koop' : 'Gemarkeerd als verkocht')) { await load('cars'); render() } }
   else if (a === 'unhidecar') { if (await w(upd('cars', id, { verborgen: false }), 'Terug in de voorraad')) { await load('cars'); render() } }
   else if (a === 'delitem') { if (b.dataset.sure) { const t = b.dataset.t; if (await w(del(t, id), 'Verwijderd')) { await load(t); render() } } else { b.dataset.sure = 1; b.textContent = 'Zeker weten? Klik nogmaals' } }
   else if (a === 'clean') { if (b.dataset.sure) { const ok = await w(sb.from(col).delete().eq('status', 'klaar'), 'Opgeruimd'); if (ok) { await load(col); render() } } else { b.dataset.sure = 1; b.textContent = 'Klik nogmaals om te verwijderen' } }
