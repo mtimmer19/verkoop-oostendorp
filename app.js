@@ -432,7 +432,13 @@ async function install() {
   if (deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; $('#inst').hidden = true; return }
   modal(`<h2>Op je beginscherm zetten</h2><p class="w">Tik in Safari onderaan op de deelknop (vierkantje met pijl omhoog) en kies <strong>Zet op beginscherm</strong>. Daarna open je Verkoop Oostendorp als een gewone app.</p>`, null, null);
 }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Nieuwe versie van de app? Bij openen/terugkomen controleren en dan zelf één keer herladen.
+if ('serviceWorker' in navigator) {
+  const had = !!navigator.serviceWorker.controller; let herladen = false;
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !herladen) { herladen = true; location.reload() } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) navigator.serviceWorker.getRegistration().then(r => r?.update()).catch(() => {}) });
+}
 
 /* ---------- inloggen ---------- */
 function loginView(stap = 'in', email = '') {
