@@ -37,8 +37,8 @@ function accu(c) {
 const accuTxt = a => a.left < 0 ? `Accu laden! ${-a.left} dag${a.left < -1 ? 'en' : ''} te laat` : a.left === 0 ? 'Accu vandaag laden' : a.left === 1 ? 'Accu morgen laden' : `Accu over ${a.left} dagen`;
 const accuKort = a => a.left === 0 ? 'Vandaag' : `${a.left} dag${Math.abs(a.left) === 1 ? '' : 'en'}`;
 const accuCls = a => a.left <= 1 ? 'nu' : a.left <= 5 ? 'bijna' : '';
-// Batterijniveau: loopt rustig leeg van 100% (net geladen) naar 20% bij 5 dagen, daarna verder; rood = klein restje
-const accuLvl = a => a.left <= 1 ? 12 : Math.round(Math.min(100, Math.max(6, 20 + 80 * (a.left - 5) / Math.max(1, a.n - 5))));
+// Batterijniveau: helemaal vol (met glans-animatie) tot de 5-dagengrens, daarna geel en loopt verder leeg, rood = klein restje
+const accuLvl = a => a.left <= 1 ? 12 : a.left <= 5 ? Math.round(Math.max(6, 20 + 80 * (a.left - 5) / Math.max(1, a.n - 5))) : 100;
 // Verkocht maar nog op de website (staat dus nog op het terrein): telt mee in de voorraad en is te kiezen voor poetser/restyler.
 // Verdwijnt hij van de site, dan krijgt hij bij de sync geen nieuwe last_seen meer en gaat hij naar "Offline / verkocht".
 const opSite = c => { const at = S.sync?.at, ls = c.last_seen; return !at || !ls || new Date(ls) >= new Date(at) - 6e5 };
@@ -155,7 +155,7 @@ function vAccu() {
 }
 function aRow(c, a) {
   const f = /^https:\/\//.test(c.foto || '') ? c.foto : '', cls = accuCls(a);
-  return `<div class="ac ${cls}">
+  return `<div class="ac ${cls || 'ok'}">
   <div class="jp${f ? '' : ' leeg'}">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : '<span aria-hidden="true">Geen foto</span>'}</div>
   <div class="jb"><div class="jt"><span>${esc(cName(c))}</span>${plate(c.kenteken, 'sm')}</div>
   <div class="ast"><span class="bat" style="--lvl:${accuLvl(a)}" aria-hidden="true"></span>${esc(accuTxt(a))}</div>
