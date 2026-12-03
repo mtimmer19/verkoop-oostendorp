@@ -99,9 +99,9 @@ function vVoorraad() {
   <p class="note">${S.cars.filter(c => c.online !== false && !c.verborgen).length} auto’s te koop · ${S.cars.filter(isVerkocht).length} verkocht · ${S.cars.filter(c => c.bron !== 'advertentie').length} handmatig toegevoegd</p>`;
 }
 function cCard(c) {
-  const p = openJobs(S.poets, c.id), d = openJobs(S.deuk, c.id), a = accu(c), vk = isVerkocht(c);
+  const p = openJobs(S.poets, c.id), d = openJobs(S.deuk, c.id), a = accu(c);
   const foto = /^https:\/\//.test(c.foto || '') ? `<div class="pic"><img src="${esc(c.foto)}" alt="" loading="lazy">${c.verkocht ? '<span class="lbl">Verkocht</span>' : c.online === false ? '<span class="lbl">Offline</span>' : ''}</div>` : '';
-  return `<article class="car${c.online === false && !vk ? ' off' : ''}">${foto}<div class="cb">
+  return `<article class="car${c.online === false ? ' off' : ''}">${foto}<div class="cb">
   <div class="row top1"><h3>${esc(cName(c))}</h3><span class="price">${esc(eur(c.prijs))}</span></div>
   ${c.uitvoering ? `<div class="uitv">${esc(c.uitvoering)}</div>` : ''}
   <div class="meta">${[c.jaar, km(c.km), c.brandstof, c.transmissie, c.vermogen, c.kleur].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('')}</div>
