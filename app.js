@@ -249,7 +249,7 @@ const HVS = [['leeg', 'Leeg'], ['laadt', 'Aan het laden'], ['vol', 'Vol']];
 const hvCls = h => h.st === 'vol' ? 'vol' : h.st === 'laadt' ? 'laadt' : 'nu';
 const hvLvl = h => h.st === 'vol' ? 100 : h.st === 'laadt' ? 60 : 12;
 const sindsTxt = d => { if (!d) return ''; const t = new Date(d), vandaag = t.toDateString() === new Date().toDateString(); return ' sinds ' + (vandaag ? klok(t.getTime()) : dfmt(d.slice(0, 10))) };
-const hvTxt = h => h.st === 'vol' ? 'Hoogvolt-accu vol' + sindsTxt(h.sinds) : h.st === 'laadt' ? 'Aan het laden' + sindsTxt(h.sinds) : 'Leeg · moet aan de lader';
+const hvTxt = h => h.st === 'vol' ? 'Hoogvolt vol' + sindsTxt(h.sinds) : h.st === 'laadt' ? 'Aan het laden' + sindsTxt(h.sinds) : 'Leeg · moet aan de lader';
 const hvLeeg = () => S.cars.filter(c => hv(c)?.st === 'leeg');
 function vHV() {
   const qh = norm(S.qh || '');
@@ -257,7 +257,7 @@ function vHV() {
   const L = S.cars.map(c => [c, hv(c)]).filter(([c, h]) => h && (!qh || norm([c.merk, c.model, c.uitvoering, c.kenteken, c.kleur, c.jaar].join(' ')).includes(qh))).sort(([x, a], [y, b]) => orde[a.st] - orde[b.st] || cName(x).localeCompare(cName(y)));
   const groepen = ['laadt', 'leeg', 'vol'].map(k => L.filter(([, h]) => h.st === k)).filter(g => g.length);
   const nl = L.filter(([, h]) => h.st === 'leeg').length, nlaadt = L.filter(([, h]) => h.st === 'laadt').length;
-  return `<div class="bar"><h2>Hoogvolt-accu</h2><div class="zk zka"><input type="search" id="qh" placeholder="Zoek merk, model, kenteken…" value="${esc(S.qh || '')}" aria-label="Zoeken"><button type="button" class="wis" data-a="wisqh" aria-label="Zoekveld leegmaken" title="Leegmaken"${S.qh ? '' : ' hidden'}></button></div></div>
+  return `<div class="bar"><h2>Hoogvolt</h2><div class="zk zka"><input type="search" id="qh" placeholder="Zoek merk, model, kenteken…" value="${esc(S.qh || '')}" aria-label="Zoeken"><button type="button" class="wis" data-a="wisqh" aria-label="Zoekveld leegmaken" title="Leegmaken"${S.qh ? '' : ' hidden'}></button></div></div>
   <p class="note" style="margin:-10px 0 20px">De hybrides in voorraad (geen verhuurauto’s). ${nl ? `<strong class="late">${nl} hybride${nl > 1 ? 's' : ''} met een lege accu.</strong>` : 'Alle hoogvolt-accu’s zijn geladen of aan het laden.'}${nlaadt ? ` ${nlaadt} aan de lader.` : ''} Zet de status per auto op <strong>Leeg</strong>, <strong>Aan het laden</strong> of <strong>Vol</strong>.</p>
   ${groepen.length ? `<div class="list">${groepen.map(g => g.map(([c, h]) => hvRow(c, h)).join('')).join('<hr class="sep" aria-hidden="true">')}</div>` : `<div class="empty">${S.qh ? 'Geen auto gevonden.' : 'Geen hybrides in voorraad.'}</div>`}`;
 }
@@ -516,7 +516,7 @@ document.addEventListener('click', async e => {
   else if (a === 'druppel') { document.querySelectorAll('details.menu[open]').forEach(d => d.open = false); const c = carById(id); if (c) { const aan = !c.accu_druppel, data = aan ? { accu_druppel: new Date().toISOString(), accu_laden_sinds: null } : { accu_druppel: null, accu_geladen: today() }; Object.assign(c, data); render(); if (await w(upd('cars', id, data), aan ? 'Aan de druppellader 💧' : 'Van de druppellader · telt af vanaf vandaag, volgende keer ' + dfmt(dAdd(today(), c.accu_dagen || ACCU)))) { await load('cars'); render() } } }
   else if (a === 'laadeerder') { document.querySelectorAll('details.menu[open]').forEach(d => d.open = false); laadForm(carById(id)) }
   else if (a === 'acculaden') { document.querySelectorAll('details.menu[open]').forEach(d => d.open = false); const c = carById(id); if (c) { const v = c.accu_laden_sinds ? null : new Date().toISOString(); if (v) vraagMelding(); c.accu_laden_sinds = v; render(); if (await w(upd('cars', id, { accu_laden_sinds: v }), v ? `Aan de lader ⚡ vol om ${klok(Date.now() + LAADTIJD)}` : 'Niet meer aan het laden')) { await load('cars'); render() } } }
-  else if (a === 'hv') { const c = carById(id), st = b.dataset.s; if (c && c.hv !== st) { const data = { hv: st, hv_sinds: new Date().toISOString() }; Object.assign(c, data); render(); if (await w(upd('cars', id, data), st === 'vol' ? 'Hoogvolt-accu vol ✓' : st === 'laadt' ? 'Aan de lader ⚡' : 'Gemarkeerd als leeg')) { await load('cars'); render() } } }
+  else if (a === 'hv') { const c = carById(id), st = b.dataset.s; if (c && c.hv !== st) { const data = { hv: st, hv_sinds: new Date().toISOString() }; Object.assign(c, data); render(); if (await w(upd('cars', id, data), st === 'vol' ? 'Hoogvolt vol ✓' : st === 'laadt' ? 'Aan de lader ⚡' : 'Gemarkeerd als leeg')) { await load('cars'); render() } } }
   else if (a === 'gohv') { location.hash = '#hv' }
   else if (a === 'accunu') { dlg.open && dlg.close(); const c = carById(id); if (c) { c.accu_geladen = today(); c.accu_laden_sinds = null; render(); if (await w(upd('cars', id, { accu_geladen: today(), accu_laden_sinds: null }), 'Accu geladen ✓ volgende keer ' + dfmt(dAdd(today(), c.accu_dagen || ACCU)))) { await load('cars'); render() } } }
   else if (a === 'deukprint') printDeuk();
