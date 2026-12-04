@@ -85,7 +85,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--primary)}
 .grp{margin:30px 0 12px;display:flex;align-items:center;gap:10px}
 .grp h3{font-size:18px}
 .dot{width:5px;height:20px;border-radius:0;flex:none}
-.scheid{border:0;border-top:1px solid var(--border);margin:28px 0 0}:root{--bij:#2f80ed}.lamp{flex:none;width:12px;height:12px;margin:0 2px;border-radius:50%;background:var(--bij);box-shadow:0 0 0 0 color-mix(in srgb,var(--bij) 60%,transparent);animation:adem 2s ease-in-out infinite}@keyframes adem{0%,100%{opacity:.55;box-shadow:0 0 0 0 color-mix(in srgb,var(--bij) 55%,transparent)}50%{opacity:1;box-shadow:0 0 0 7px color-mix(in srgb,var(--bij) 0%,transparent),0 0 10px 2px color-mix(in srgb,var(--bij) 60%,transparent)}}@media(prefers-reduced-motion:reduce){.lamp{animation:none;opacity:1}}
+.accu.hvb{font-weight:700;letter-spacing:.03em}.scheid{border:0;border-top:1px solid var(--border);margin:28px 0 0}:root{--bij:#2f80ed}.lamp{flex:none;width:12px;height:12px;margin:0 2px;border-radius:50%;background:var(--bij);box-shadow:0 0 0 0 color-mix(in srgb,var(--bij) 60%,transparent);animation:adem 2s ease-in-out infinite}@keyframes adem{0%,100%{opacity:.55;box-shadow:0 0 0 0 color-mix(in srgb,var(--bij) 55%,transparent)}50%{opacity:1;box-shadow:0 0 0 7px color-mix(in srgb,var(--bij) 0%,transparent),0 0 10px 2px color-mix(in srgb,var(--bij) 60%,transparent)}}@media(prefers-reduced-motion:reduce){.lamp{animation:none;opacity:1}}
 .list{display:flex;flex-direction:column;gap:10px}
 .job{background:var(--background);border:1px solid var(--border);border-left:5px solid var(--bl,var(--text));border-radius:var(--radius-sm);padding:12px 14px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:6px 12px;align-items:center}
 .job.done{opacity:.5;--bl:var(--success)}.job.done .jt{text-decoration:line-through}
@@ -324,6 +324,7 @@ button.tag.schade{cursor:pointer;gap:6px}button.tag.schade span{font-size:15px;l
     <a href="#poetser" data-v="poetser">Poetser <span class="n" id="n2"></span></a>
     <a href="#uitdeuk" data-v="uitdeuk">Restyler <span class="n" id="n3"></span></a>
     <a href="#accu" data-v="accu">12V<span class="led" id="led" title="Er staat een auto aan de lader" hidden></span> <span class="n rood" id="n4"></span></a>
+    <a href="#hv" data-v="hv">Hoogvolt<span class="tl">-accu</span><span class="led" id="led5" title="Er staat een hybride aan de lader" hidden></span> <span class="n rood" id="n5"></span></a>
   </nav>
 </header>
 <main id="main"><p class="note">Laden…</p></main>
