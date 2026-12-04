@@ -175,18 +175,18 @@ function cCard(c) {
 function vPoets() {
   const open = S.poets.filter(j => j.status !== 'klaar'), done = S.poets.filter(j => j.status === 'klaar');
   const sortJ = a => a.sort((x, y) => (x.datum || '9').localeCompare(y.datum || '9'));
-  const bij = sortJ(open.filter(j => j.status === 'bij'));
-  const bijNu = bij.length ? `<div class="alert bij" role="status"><span class="spons" aria-hidden="true"></span><span><strong>Nu bij de poetser (${bij.length})</strong><span class="bijl">${bij.map(j => `<span class="bijc">${esc(jobCar(j))}${plate(carById(j.car_id)?.kenteken, 'sm')}</span>`).join('')}</span></span></div>` : '';
-  return `<div class="bar"><h2>Naar de poetser</h2><button class="btn" data-a="poets">Auto naar poetser</button></div>${bijNu}
-  ${open.length ? PRIO.map(([k, t, col]) => { const L = sortJ(open.filter(j => (j.prio || 'normaal') === k)); return L.length ? `<div class="grp"><span class="dot" style="background:${col}"></span><h3>Prioriteit ${t}</h3><span class="note">${L.length}</span></div><div class="list">${L.map(pJob).join('')}</div>` : '' }).join('') : '<div class="empty">Geen auto’s die naar de poetser moeten.</div>'}
-  ${done.length ? `<details><summary>Klaar (${done.length})</summary><div class="list">${done.map(pJob).join('')}</div><p><button class="btn s g" data-a="clean" data-c="poets">Afgevinkte opruimen</button></p></details>` : ''}`;
+  const bij = sortJ(open.filter(j => j.status === 'bij')), rest = open.filter(j => j.status !== 'bij');
+  const bijGrp = bij.length ? `<div class="grp"><span class="lamp" aria-hidden="true"></span><h3>Nu bij de poetser</h3><span class="note">${bij.length}</span></div><div class="list">${bij.map(j => pJob(j, 'var(--bij)')).join('')}</div>` : '';
+  return `<div class="bar"><h2>Naar de poetser</h2><button class="btn" data-a="poets">Auto naar poetser</button></div>
+  ${bijGrp}${rest.length ? PRIO.map(([k, t, col]) => { const L = sortJ(rest.filter(j => (j.prio || 'normaal') === k)); return L.length ? `<div class="grp"><span class="dot" style="background:${col}"></span><h3>Prioriteit ${t}</h3><span class="note">${L.length}</span></div><div class="list">${L.map(j => pJob(j)).join('')}</div>` : '' }).join('') : bij.length ? '' : '<div class="empty">Geen auto’s die naar de poetser moeten.</div>'}
+  ${done.length ? `<details><summary>Klaar (${done.length})</summary><div class="list">${done.map(j => pJob(j)).join('')}</div><p><button class="btn s g" data-a="clean" data-c="poets">Afgevinkte opruimen</button></p></details>` : ''}`;
 }
 const jMenu = (t, id) => `<details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="edit${t}" data-id="${esc(id)}">Bewerken</button><button class="rm" data-a="delitem" data-t="${t}" data-id="${esc(id)}">Verwijderen</button></div></details>`;
 const jPic = j => { const c = carById(j.car_id), f = c && /^https:\/\//.test(c.foto || '') ? c.foto : ''; return `<div class="jp${f ? '' : ' leeg'}">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : '<span aria-hidden="true">Geen foto</span>'}${j.status === 'klaar' ? '<span class="vk" aria-hidden="true">✓</span>' : ''}</div>` };
 const jHead = j => `<div class="jt"><span>${esc(jobCar(j))}</span>${plate(carById(j.car_id)?.kenteken, 'sm')}</div>`;
-function pJob(j) {
+function pJob(j, kleur) {
   const late = j.datum && j.status !== 'klaar' && j.datum < today();
-  const col = (PRIO.find(p => p[0] === (j.prio || 'normaal')) || PRIO[1])[2];
+  const col = kleur || (PRIO.find(p => p[0] === (j.prio || 'normaal')) || PRIO[1])[2];
   const meta = [j.datum ? `<span class="${late ? 'late' : ''}">Klaar vóór ${esc(dfmt(j.datum))}</span>` : '', j.door ? `<span>${who(j.door)}</span>` : ''].filter(Boolean).join('');
   return `<div class="job${j.status === 'klaar' ? ' done' : ''}" style="--bl:${col}">
   ${jPic(j)}
