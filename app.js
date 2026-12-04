@@ -100,19 +100,42 @@ async function load(t) {
   const { data, error } = await sb.from(t).select('*').limit(5000);
   if (!error) S[t] = data || [];
 }
-let rt = null, pend = new Set(), pt = null;
+const TABELLEN = ['cars', 'poets', 'deuk', 'restylers', 'toegang', 'meta'];
+let rt = null, rtT = null, rtWeg = false, pend = new Set(), pt = null, bezig = false;
 async function startData() {
-  await Promise.all(['cars', 'poets', 'deuk', 'restylers', 'toegang', 'meta'].map(load));
+  await Promise.all(TABELLEN.map(load));
   render();
-  if (rt) sb.removeChannel(rt);
-  rt = sb.channel('verkoop');
-  ['cars', 'poets', 'deuk', 'restylers', 'toegang', 'meta'].forEach(t => rt.on('postgres_changes', { event: '*', schema: 'public', table: t }, () => {
-    pend.add(t); clearTimeout(pt); pt = setTimeout(async () => { const ts = [...pend]; pend.clear(); await Promise.all(ts.map(load)); render() }, 250);
-  }));
-  rt.subscribe();
+  koppelLive();
 }
-// Na terugkomen in de app alles verversen (telefoon uit slaapstand)
-document.addEventListener('visibilitychange', () => { if (!document.hidden && me) Promise.all(['cars', 'poets', 'deuk', 'restylers', 'meta'].map(load)).then(render) });
+// Alles opnieuw ophalen en tekenen (niet terwijl iemand een menu of venster open heeft)
+async function ververs(force) {
+  if (!me || bezig) return;
+  if (!force && (document.querySelector('details.menu[open]') || dlg.open)) return;
+  bezig = true; try { await Promise.all(TABELLEN.map(load)); render(); checkVol() } finally { bezig = false }
+}
+// Live-verbinding: wijzigingen van collega's (of je telefoon) komen direct binnen.
+// Valt de verbinding weg (laptop in slaap, wifi weg, tabblad op de achtergrond), dan opnieuw verbinden en bijwerken.
+function koppelLive() {
+  clearTimeout(rtT);
+  const oud = rt; rt = null; if (oud) sb.removeChannel(oud);
+  const ch = rt = sb.channel('verkoop-' + Date.now());
+  TABELLEN.forEach(t => ch.on('postgres_changes', { event: '*', schema: 'public', table: t }, () => {
+    pend.add(t); clearTimeout(pt); pt = setTimeout(async () => { const ts = [...pend]; pend.clear(); await Promise.all(ts.map(load)); render(); checkVol() }, 250);
+  }));
+  ch.subscribe(st => {
+    if (ch !== rt) return; // oude verbinding die we zelf hebben gesloten
+    if (st === 'SUBSCRIBED') { if (rtWeg) { rtWeg = false; ververs(true) } }
+    else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') { rtWeg = true; clearTimeout(rtT); rtT = setTimeout(() => me && koppelLive(), 5000) }
+  });
+}
+const liveOk = () => rt && rt.state === 'joined';
+// Terugkomen in de app (telefoon uit slaapstand, ander venster weer actief, internet terug): verversen en zo nodig opnieuw verbinden
+const terug = () => { if (!me || document.hidden) return; if (!liveOk()) koppelLive(); ververs(true) };
+document.addEventListener('visibilitychange', terug);
+window.addEventListener('focus', terug);
+window.addEventListener('online', terug);
+// Vangnet: elke minuut stil bijwerken zolang de app in beeld is
+setInterval(() => { if (me && !document.hidden) { if (!liveOk()) koppelLive(); ververs() } }, 60e3);
 
 /* ---------- views ---------- */
 function vVoorraad() {
