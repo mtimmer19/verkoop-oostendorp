@@ -86,6 +86,17 @@ async function haalAlles() {
     try { const html = await get(new URL(a.url).pathname); if (html) Object.assign(a, parseDetail(html)); }
     catch (e) { console.warn('Detail mislukt:', a.url, e.message); }
   }
+  // Foto's: de website vervangt een foto soms onder hetzelfde adres en laat browsers hem een jaar bewaren.
+  // Daarom het tijdstip van de laatste wijziging achter het adres zetten, dan haalt de app de nieuwe foto op.
+  for (const a of autos.values()) {
+    if (!a.foto) continue;
+    try {
+      const r = await fetch(a.foto, { method: 'HEAD', headers: UA });
+      const lm = Date.parse(r.headers.get('last-modified') || ''), len = r.headers.get('content-length');
+      const v = lm ? Math.floor(lm / 1000) : len;
+      if (r.ok && v) a.foto += '?v=' + v;
+    } catch (e) { console.warn('Foto-check mislukt:', a.foto, e.message); }
+  }
   return [...autos.values()];
 }
 
