@@ -238,8 +238,9 @@ function aRow(c, a) {
   <div class="jr">${a.druppel ? '' : `<button class="btn s laad" data-a="acculaden" data-id="${esc(c.id)}" aria-pressed="${!!a.laadt}">${icoLaad}Aan het laden</button><button class="btn s vink" data-a="accunu" data-id="${esc(c.id)}" aria-label="Net opgeladen" title="Net opgeladen"></button>`}<details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="druppel" data-id="${esc(c.id)}">${a.druppel ? 'Van de druppellader gehaald' : 'Aan de druppellader'}</button>${a.druppel ? '' : `<button data-a="laadeerder" data-id="${esc(c.id)}">${a.laadt ? 'Starttijd laden aanpassen' : 'Al eerder aan de lader gezet'}</button>`}<button data-a="accu" data-id="${esc(c.id)}">Datum / interval aanpassen</button>${/^https:\/\//.test(c.url || '') ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Bekijk op website</a>` : ''}</div></details></div></div>`;
 }
 
-/* ---------- Hoogvolt-accu (hybrides): alleen leeg / aan het laden / vol, geen interval ---------- */
-const isHybride = c => /hybride/i.test(c?.brandstof || '');
+/* ---------- Hoogvolt-accu (hybrides en elektrisch): alleen leeg / aan het laden / vol, geen interval ---------- */
+// Hoogvolt-accu: hybrides en elektrische auto's
+const isHybride = c => /hybride|elektrisch/i.test(c?.brandstof || '');
 function hv(c) {
   if (!c || !isHybride(c) || c.online === false || c.verkocht || c.verborgen || c.verhuur) return null;
   const st = c.hv || 'leeg';
@@ -258,8 +259,8 @@ function vHV() {
   const groepen = ['laadt', 'leeg', 'vol'].map(k => L.filter(([, h]) => h.st === k)).filter(g => g.length);
   const nl = L.filter(([, h]) => h.st === 'leeg').length, nlaadt = L.filter(([, h]) => h.st === 'laadt').length;
   return `<div class="bar"><h2>Hoogvolt-accu</h2><div class="zk zka"><input type="search" id="qh" placeholder="Zoek merk, model, kenteken…" value="${esc(S.qh || '')}" aria-label="Zoeken"><button type="button" class="wis" data-a="wisqh" aria-label="Zoekveld leegmaken" title="Leegmaken"${S.qh ? '' : ' hidden'}></button></div></div>
-  <p class="note" style="margin:-10px 0 20px">De hybrides in voorraad (geen verhuurauto’s). ${nl ? `<strong class="late">${nl} hybride${nl > 1 ? 's' : ''} met een lege accu.</strong>` : 'Alle hoogvolt-accu’s zijn geladen of aan het laden.'}${nlaadt ? ` ${nlaadt} aan de lader.` : ''} Zet de status per auto op <strong>Leeg</strong>, <strong>Aan het laden</strong> of <strong>Vol</strong>.</p>
-  ${groepen.length ? `<div class="list">${groepen.map(g => g.map(([c, h]) => hvRow(c, h)).join('')).join('<hr class="sep" aria-hidden="true">')}</div>` : `<div class="empty">${S.qh ? 'Geen auto gevonden.' : 'Geen hybrides in voorraad.'}</div>`}`;
+  <p class="note" style="margin:-10px 0 20px">De hybride en elektrische auto’s in voorraad (geen verhuurauto’s). ${nl ? `<strong class="late">${nl} auto${nl > 1 ? '’s' : ''} met een lege accu.</strong>` : 'Alle hoogvolt-accu’s zijn geladen of aan het laden.'}${nlaadt ? ` ${nlaadt} aan de lader.` : ''} Zet de status per auto op <strong>Leeg</strong>, <strong>Aan het laden</strong> of <strong>Vol</strong>.</p>
+  ${groepen.length ? `<div class="list">${groepen.map(g => g.map(([c, h]) => hvRow(c, h)).join('')).join('<hr class="sep" aria-hidden="true">')}</div>` : `<div class="empty">${S.qh ? 'Geen auto gevonden.' : 'Geen hybride of elektrische auto’s in voorraad.'}</div>`}`;
 }
 function hvRow(c, h) {
   const f = /^https:\/\//.test(c.foto || '') ? c.foto : '';
