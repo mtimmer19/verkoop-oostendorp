@@ -6,7 +6,7 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = n => n ? '€ ' + Number(n).toLocaleString('nl-NL', { maximumFractionDigits: 0 }) : '';
 const km = n => (n || n === 0) && n !== '' ? Number(n).toLocaleString('nl-NL') + ' km' : '';
-const S = { cars: [], poets: [], deuk: [], restylers: [], toegang: [], sync: null, q: '', qa: '', f: 'alle', s: (() => { try { return localStorage.getItem('sorteer') || 'naam' } catch { return 'naam' } })() };
+const S = { cars: [], poets: [], deuk: [], restylers: [], toegang: [], bestanden: [], up: {}, sync: null, q: '', qa: '', f: 'alle', s: (() => { try { return localStorage.getItem('sorteer') || 'naam' } catch { return 'naam' } })() };
 const DOEL = ['Afleverklaar', 'Fotoklaar', 'Showroomklaar'];
 const PRIO = [['hoog', 'Hoog', 'var(--danger)'], ['normaal', 'Normaal', 'var(--text)'], ['laag', 'Laag', 'var(--text-muted)']];
 const PST = [['wacht', 'Wacht'], ['bij', 'Bij poetser'], ['klaar', 'Klaar']];
@@ -100,7 +100,7 @@ async function load(t) {
   const { data, error } = await sb.from(t).select('*').limit(5000);
   if (!error) S[t] = data || [];
 }
-const TABELLEN = ['cars', 'poets', 'deuk', 'restylers', 'toegang', 'meta'];
+const TABELLEN = ['cars', 'poets', 'deuk', 'restylers', 'toegang', 'bestanden', 'meta'];
 let rt = null, rtT = null, rtWeg = false, pend = new Set(), pt = null, bezig = false;
 async function startData() {
   await Promise.all(TABELLEN.map(load));
@@ -140,15 +140,15 @@ setInterval(() => { if (me && !document.hidden) { if (!liveOk()) koppelLive(); v
 /* ---------- views ---------- */
 function vVoorraad() {
   const q = S.q.toLowerCase().replace(/[-‐–]/g, '').trim();
-  let L = S.f === 'verborgen' ? S.cars.filter(c => c.verborgen) : S.f === 'accu' ? S.cars.filter(c => { const a = accu(c); return a && !a.druppel && a.left <= 5 }) : S.f === 'alle' ? S.cars.filter(inVoorraad) : S.f === 'verkocht' ? S.cars.filter(isVerkocht) : S.cars.filter(c => !c.verborgen).filter(c => S.f === 'online' ? teKoop(c) : S.f === 'hand' ? c.bron !== 'advertentie' : c.online === false && !isVerkocht(c));
+  let L = S.f === 'verborgen' ? S.cars.filter(c => c.verborgen) : S.f === 'accu' ? S.cars.filter(c => { const a = accu(c); return a && !a.druppel && a.left <= 5 }) : S.f === 'alle' ? S.cars.filter(inVoorraad) : S.f === 'verkocht' ? S.cars.filter(isVerkocht) : S.f === 'service' ? S.cars.filter(c => c.service_datum && !c.verborgen) : S.cars.filter(c => !c.verborgen).filter(c => S.f === 'online' ? teKoop(c) : S.f === 'hand' ? c.bron !== 'advertentie' : c.online === false && !isVerkocht(c));
   if (q) L = L.filter(c => [c.merk, c.model, c.uitvoering, c.kenteken, c.kleur, c.jaar].join(' ').toLowerCase().replace(/[-‐–]/g, '').includes(q));
   const nm = (a, b) => cName(a).localeCompare(cName(b)) || (a.km || 0) - (b.km || 0);
   const num = (f, r) => (a, b) => { const x = f(a), y = f(b); return x == null && y == null ? nm(a, b) : x == null ? 1 : y == null ? -1 : (r ? y - x : x - y) || nm(a, b) };
   const accuLeft = c => { const a = accu(c); return a ? (a.druppel ? 1e6 : a.left) : null };
   const SRT = { naam: nm, nieuw: (a, b) => String(b.toegevoegd || '').localeCompare(String(a.toegevoegd || '')) || nm(a, b), 'accu-laag': num(accuLeft), 'accu-hoog': num(accuLeft, 1), 'prijs-op': num(c => c.prijs), 'prijs-af': num(c => c.prijs, 1), 'km-op': num(c => c.km), 'km-af': num(c => c.km, 1) };
-  L.sort(S.f === 'accu' && S.s === 'naam' ? num(accuLeft) : SRT[S.s] || nm);
+  L.sort(S.f === 'service' && S.s === 'naam' ? (a, b) => a.service_datum.localeCompare(b.service_datum) || nm(a, b) : S.f === 'accu' && S.s === 'naam' ? num(accuLeft) : SRT[S.s] || nm);
   const SO = [['naam', 'Merk A–Z'], ['nieuw', 'Nieuwst binnen'], ['accu-laag', 'Accu: eerst laden'], ['accu-hoog', 'Accu: langst vol'], ['prijs-op', 'Prijs: laag → hoog'], ['prijs-af', 'Prijs: hoog → laag'], ['km-op', 'Km-stand: laag → hoog'], ['km-af', 'Km-stand: hoog → laag']];
-  const F = [['alle', 'Alle auto’s'], ['online', 'Voorraad'], ['hand', 'Handmatig'], ['verkocht', 'Verkocht'], ['off', 'Offline / van de site'], ['verborgen', 'Verwijderd']];
+  const F = [['alle', 'Alle auto’s'], ['online', 'Voorraad'], ['hand', 'Handmatig'], ['verkocht', 'Verkocht'], ['service', 'Service gepland'], ['off', 'Offline / van de site'], ['verborgen', 'Verwijderd']];
   const due = accuDue().length;
   return `<div class="bar"><h2>Voorraad</h2>
   <div class="zk"><input type="search" id="q" placeholder="Zoek merk, model, kenteken, kleur…" value="${esc(S.q)}" aria-label="Zoeken"><button type="button" class="wis" data-a="wisq" aria-label="Zoekveld leegmaken" title="Leegmaken"${S.q ? '' : ' hidden'}></button></div>
@@ -157,21 +157,23 @@ function vVoorraad() {
   <details class="menu fl"><summary class="btn g dd${S.f !== 'alle' ? ' on' : ''}" title="Filter: ${esc((F.find(f => f[0] === S.f) || F[0])[1])}">Filter</summary><div class="mn">${F.map(([k, t]) => `<button data-f="${k}" aria-pressed="${S.f === k}">${t}</button>`).join('')}</div></details></div>
   ${volBanner()}${due ? `<a class="alert" href="#accu" style="text-decoration:none"><span class="bat" aria-hidden="true"></span><span><strong>${due} auto${due > 1 ? '’s moeten' : ' moet'} aan de acculader</strong><span class="js">Bekijk in 12V</span></span></a>` : ''}
   ${S.f === 'accu' ? '<p class="note" style="margin:-10px 0 20px">Auto’s waarvan de accu nu of binnen 5 dagen geladen moet worden. Na het laden: tik op het accu-label en kies “Net opgeladen”.</p>' : ''}
-  ${L.length ? `<div class="grid">${L.map(cCard).join('')}</div>` : `<div class="empty">${S.f === 'accu' ? 'Alle accu’s zijn op tijd geladen. 👍' : S.cars.length ? 'Geen auto’s gevonden met dit filter.' : 'Nog geen auto’s. De auto’s van oostendorpommen.nl worden automatisch ingeladen; je kunt ook zelf een auto toevoegen.'}</div>`}
+  ${L.length ? `<div class="grid">${L.map(cCard).join('')}</div>` : `<div class="empty">${S.f === 'accu' ? 'Alle accu’s zijn op tijd geladen. 👍' : S.f === 'service' ? 'Geen auto’s met een geplande service. Open een auto en vul bij Aankomende service een datum in.' : S.cars.length ? 'Geen auto’s gevonden met dit filter.' : 'Nog geen auto’s. De auto’s van oostendorpommen.nl worden automatisch ingeladen; je kunt ook zelf een auto toevoegen.'}</div>`}
   <p class="note">${S.cars.filter(teKoop).length} auto’s te koop · ${S.cars.filter(isVerkocht).length} verkocht · ${S.cars.filter(c => c.bron !== 'advertentie').length} handmatig toegevoegd</p>`;
 }
 function cCard(c) {
-  const p = openJobs(S.poets, c.id), d = openJobs(S.deuk, c.id), a = accu(c), h = hv(c);
-  const foto = /^https:\/\//.test(c.foto || '') ? `<div class="pic"><img src="${esc(c.foto)}" alt="" loading="lazy">${c.verkocht ? '<span class="lbl">Verkocht</span>' : c.online === false ? '<span class="lbl">Offline</span>' : c.verhuur ? '<span class="lbl">Verhuur</span>' : ''}</div>` : '';
-  return `<article class="car${c.online === false || c.verkocht ? ' off' : ''}">${foto}<div class="cb">
+  const p = openJobs(S.poets, c.id), d = openJobs(S.deuk, c.id), a = accu(c), h = hv(c), href = autoUrl(c);
+  const foto = /^https:\/\//.test(c.foto || '') ? `<a class="pic" href="${href}" tabindex="-1" aria-hidden="true"><img src="${esc(c.foto)}" alt="" loading="lazy">${c.verkocht ? '<span class="lbl">Verkocht</span>' : c.online === false ? '<span class="lbl">Offline</span>' : c.verhuur ? '<span class="lbl">Verhuur</span>' : ''}</a>` : '';
+  const nb = S.bestanden.filter(b => b.car_id === c.id).length;
+  return `<article class="car${c.online === false || c.verkocht ? ' off' : ''}">${foto}<a class="cb" href="${href}" aria-label="Open ${esc(cName(c))}">
   <div class="row top1"><h3>${esc(cName(c))}</h3><span class="price">${esc(eur(c.prijs))}</span></div>
   ${c.uitvoering ? `<div class="uitv">${esc(c.uitvoering)}</div>` : ''}
   <div class="meta">${[c.jaar, km(c.km), c.brandstof, c.transmissie, c.vermogen, c.kleur].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('')}</div>
   <div class="row">${c.verhuur && !c.verkocht && !foto ? '<span class="tag k">Verhuur</span>' : ''}${c.bron !== 'advertentie' ? '<span class="tag">Handmatig</span>' : ''}${(c.online === false || c.verkocht) && !foto ? `<span class="tag k">${c.verkocht ? 'Verkocht' : 'Offline'}</span>` : ''}
-  ${p.length ? `<span class="tag r">Poetser: ${esc(PST.find(s => s[0] === p[0].status)?.[1] || '')}</span>` : ''}${S.deuk.some(j => j.car_id === c.id) ? '<span class="tag r">Restyler</span>' : ''}</div>
-  ${c.notitie ? `<div class="note">${esc(c.notitie)}</div>` : ''}</div>
-  <div class="acts">${plate(c.kenteken, 'big')}${h ? `<button class="accu hvb ${hvCls(h)}" data-a="gohv" title="${esc(hvTxt(h))}" aria-label="${esc(hvTxt(h))}"><span class="bat hv" style="--lvl:${hvLvl(h)}" aria-hidden="true"></span></button>` : ''}${a ? `<button class="accu ${accuCls(a) || 'ok'}" data-a="accu" data-id="${esc(c.id)}" title="${a.druppel ? 'Druppellader' : `${esc(accuTxt(a))} · laatst geladen ${esc(dfmt(a.start))} · elke ${a.n} dagen`}" aria-label="${a.druppel ? 'Druppellader' : esc(accuTxt(a))}"><span class="bat" style="--lvl:${accuLvl(a)}" aria-hidden="true"></span>${!a.druppel && (a.laadt || a.left <= 5) ? esc(accuKort(a)) : ''}</button>` : ''}<div class="knop"><button class="btn s g" data-a="poets" data-id="${esc(c.id)}">Poetser</button><button class="btn s g" data-a="deuk" data-id="${esc(c.id)}">Restyler</button><details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="editcar" data-id="${esc(c.id)}">Bewerken</button>${c.verkocht ? '' : `<button data-a="verhuur" data-id="${esc(c.id)}">${c.verhuur ? 'Niet meer in de verhuur' : 'Markeer als verhuur'}</button>`}${c.bron !== 'advertentie' ? `<button data-a="verkochtcar" data-id="${esc(c.id)}">${c.verkocht ? 'Toch niet verkocht' : 'Markeer als verkocht'}</button>` : ''}${a ? `<button data-a="accunu" data-id="${esc(c.id)}">Accu net opgeladen</button>${a.druppel ? '' : `<button data-a="acculaden" data-id="${esc(c.id)}">${a.laadt ? 'Toch niet aan het laden' : 'Accu aan het laden'}</button>`}<button data-a="druppel" data-id="${esc(c.id)}">${a.druppel ? 'Van de druppellader gehaald' : 'Aan de druppellader'}</button><button data-a="accu" data-id="${esc(c.id)}">Accu-interval aanpassen</button>` : ''}${/^https:\/\//.test(c.url || '') ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Bekijk op website</a>` : ''}${c.verborgen ? `<button data-a="unhidecar" data-id="${esc(c.id)}">Terugzetten in voorraad</button>` : `<button class="rm" data-a="hidecar" data-id="${esc(c.id)}">Verwijderen</button>`}</div></details></div></div></article>`;
+  ${p.length ? `<span class="tag r">Poetser: ${esc(PST.find(s => s[0] === p[0].status)?.[1] || '')}</span>` : ''}${S.deuk.some(j => j.car_id === c.id) ? '<span class="tag r">Restyler</span>' : ''}${servTag(c)}${nb ? `<span class="tag clip" title="${nb} bestand${nb > 1 ? 'en' : ''}">${nb}</span>` : ''}</div>
+  ${c.notitie ? `<div class="note">${esc(c.notitie)}</div>` : ''}</a>
+  <div class="acts">${plate(c.kenteken, 'big')}${h ? `<button class="accu hvb ${hvCls(h)}" data-a="gohv" title="${esc(hvTxt(h))}" aria-label="${esc(hvTxt(h))}"><span class="bat hv" style="--lvl:${hvLvl(h)}" aria-hidden="true"></span></button>` : ''}${a ? `<button class="accu ${accuCls(a) || 'ok'}" data-a="accu" data-id="${esc(c.id)}" title="${a.druppel ? 'Druppellader' : `${esc(accuTxt(a))} · laatst geladen ${esc(dfmt(a.start))} · elke ${a.n} dagen`}" aria-label="${a.druppel ? 'Druppellader' : esc(accuTxt(a))}"><span class="bat" style="--lvl:${accuLvl(a)}" aria-hidden="true"></span>${!a.druppel && (a.laadt || a.left <= 5) ? esc(accuKort(a)) : ''}</button>` : ''}<div class="knop"><button class="btn s g" data-a="poets" data-id="${esc(c.id)}">Poetser</button><button class="btn s g" data-a="deuk" data-id="${esc(c.id)}">Restyler</button>${carMenu(c, a)}</div></div></article>`;
 }
+const carMenu = (c, a, open = true) => `<details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn">${open ? `<a href="${autoUrl(c)}">Openen</a>` : ''}<button data-a="editcar" data-id="${esc(c.id)}">Bewerken</button>${c.verkocht ? '' : `<button data-a="verhuur" data-id="${esc(c.id)}">${c.verhuur ? 'Niet meer in de verhuur' : 'Markeer als verhuur'}</button>`}${c.bron !== 'advertentie' ? `<button data-a="verkochtcar" data-id="${esc(c.id)}">${c.verkocht ? 'Toch niet verkocht' : 'Markeer als verkocht'}</button>` : ''}${a ? `<button data-a="accunu" data-id="${esc(c.id)}">Accu net opgeladen</button>${a.druppel ? '' : `<button data-a="acculaden" data-id="${esc(c.id)}">${a.laadt ? 'Toch niet aan het laden' : 'Accu aan het laden'}</button>`}<button data-a="druppel" data-id="${esc(c.id)}">${a.druppel ? 'Van de druppellader gehaald' : 'Aan de druppellader'}</button><button data-a="accu" data-id="${esc(c.id)}">Accu-interval aanpassen</button>` : ''}${/^https:\/\//.test(c.url || '') ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Bekijk op website</a>` : ''}${c.verborgen ? `<button data-a="unhidecar" data-id="${esc(c.id)}">Terugzetten in voorraad</button>` : `<button class="rm" data-a="hidecar" data-id="${esc(c.id)}">Verwijderen</button>`}</div></details>`;
 function vPoets() {
   const open = S.poets.filter(j => j.status !== 'klaar'), done = S.poets.filter(j => j.status === 'klaar');
   const sortJ = a => a.sort((x, y) => (x.datum || '9').localeCompare(y.datum || '9'));
@@ -183,7 +185,7 @@ function vPoets() {
 }
 const jMenu = (t, id) => `<details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="edit${t}" data-id="${esc(id)}">Bewerken</button><button class="rm" data-a="delitem" data-t="${t}" data-id="${esc(id)}">Verwijderen</button></div></details>`;
 const jPic = j => { const c = carById(j.car_id), f = c && /^https:\/\//.test(c.foto || '') ? c.foto : ''; return `<div class="jp${f ? '' : ' leeg'}">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : '<span aria-hidden="true">Geen foto</span>'}${j.status === 'klaar' ? '<span class="vk" aria-hidden="true">✓</span>' : ''}</div>` };
-const jHead = j => `<div class="jt"><span>${esc(jobCar(j))}</span>${plate(carById(j.car_id)?.kenteken, 'sm')}</div>`;
+const jHead = j => `<div class="jt">${carById(j.car_id) ? `<a class="nl" href="${autoUrl(carById(j.car_id))}">${esc(jobCar(j))}</a>` : `<span>${esc(jobCar(j))}</span>`}${plate(carById(j.car_id)?.kenteken, 'sm')}</div>`;
 function pJob(j, kleur) {
   const late = j.datum && j.status !== 'klaar' && j.datum < today();
   const col = kleur || (PRIO.find(p => p[0] === (j.prio || 'normaal')) || PRIO[1])[2];
@@ -224,7 +226,7 @@ function vhRow(c) {
   const f = /^https:\/\//.test(c.foto || '') ? c.foto : '';
   return `<div class="ac verhuur">
   <div class="jp${f ? '' : ' leeg'}">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : '<span aria-hidden="true">Geen foto</span>'}<span class="lbl">Verhuur</span></div>
-  <div class="jb"><div class="jt"><span>${esc(cName(c))}</span>${plate(c.kenteken, 'sm')}</div>
+  <div class="jb"><div class="jt"><a class="nl" href="${autoUrl(c)}">${esc(cName(c))}</a>${plate(c.kenteken, 'sm')}</div>
   <div class="ast">In de verhuur · hoeft niet geladen te worden</div></div>
   <div class="jr"><details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="verhuur" data-id="${esc(c.id)}">Niet meer in de verhuur</button></div></details></div></div>`;
 }
@@ -232,7 +234,7 @@ function aRow(c, a) {
   const f = /^https:\/\//.test(c.foto || '') ? c.foto : '', cls = accuCls(a);
   return `<div class="ac ${cls || 'ok'}">
   <div class="jp${f ? '' : ' leeg'}">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : '<span aria-hidden="true">Geen foto</span>'}</div>
-  <div class="jb"><div class="jt"><span>${esc(cName(c))}</span>${plate(c.kenteken, 'sm')}</div>
+  <div class="jb"><div class="jt"><a class="nl" href="${autoUrl(c)}">${esc(cName(c))}</a>${plate(c.kenteken, 'sm')}</div>
   <div class="ast"><span class="bat" style="--lvl:${accuLvl(a)}" aria-hidden="true"></span>${esc(accuTxt(a))}</div>
   <div class="jm">${a.druppel ? '<span>Telt pas weer af als hij van de druppellader af is</span>' : `<span>Laatst geladen <strong>${esc(dfmt(a.start))}</strong></span><span>Volgende keer <strong>${esc(dfmt(a.due))}</strong></span>`}${a.druppel ? '' : `<span>Elke ${a.n} dagen</span>`}</div></div>
   <div class="jr">${a.druppel ? '' : `<button class="btn s laad" data-a="acculaden" data-id="${esc(c.id)}" aria-pressed="${!!a.laadt}">${icoLaad}Aan het laden</button><button class="btn s vink" data-a="accunu" data-id="${esc(c.id)}" aria-label="Net opgeladen" title="Net opgeladen"></button>`}<details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="druppel" data-id="${esc(c.id)}">${a.druppel ? 'Van de druppellader gehaald' : 'Aan de druppellader'}</button>${a.druppel ? '' : `<button data-a="laadeerder" data-id="${esc(c.id)}">${a.laadt ? 'Starttijd laden aanpassen' : 'Al eerder aan de lader gezet'}</button>`}<button data-a="accu" data-id="${esc(c.id)}">Datum / interval aanpassen</button>${/^https:\/\//.test(c.url || '') ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Bekijk op website</a>` : ''}</div></details></div></div>`;
@@ -266,22 +268,165 @@ function hvRow(c, h) {
   const f = /^https:\/\//.test(c.foto || '') ? c.foto : '';
   return `<div class="ac ${hvCls(h)}">
   <div class="jp${f ? '' : ' leeg'}">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : '<span aria-hidden="true">Geen foto</span>'}</div>
-  <div class="jb"><div class="jt"><span>${esc(cName(c))}</span>${plate(c.kenteken, 'sm')}</div>
+  <div class="jb"><div class="jt"><a class="nl" href="${autoUrl(c)}">${esc(cName(c))}</a>${plate(c.kenteken, 'sm')}</div>
   <div class="ast"><span class="bat hv" style="--lvl:${hvLvl(h)}" aria-hidden="true"></span>${esc(hvTxt(h))}</div></div>
   <div class="jr"><div class="seg">${HVS.map(([k, t]) => `<button data-a="hv" data-s="${k}" data-id="${esc(c.id)}" aria-pressed="${h.st === k}">${t}</button>`).join('')}</div></div></div>`;
 }
 
+/* ---------- auto openen: uitgebreide pagina met service, notitie en bestanden ---------- */
+const autoUrl = c => '#auto/' + encodeURIComponent(c.id);
+const BUCKET = 'auto-bestanden';
+// soort: [sleutel, naam, kop op de pagina]
+const SOORT = { foto: ['foto', 'Foto’s'], historie: ['historie', 'Historie'], prijsopgave: ['prijsopgave', 'Prijsopgave'], overig: ['overig', 'Overig'] };
+const isBeeld = b => /^image\//.test(b.mime || '') || /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(b.naam);
+const mb = n => !n ? '' : n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + ' kB' : (n / 1e6).toLocaleString('nl-NL', { maximumFractionDigits: 1 }) + ' MB';
+const servDagen = c => c.service_datum ? dDiff(c.service_datum, today()) : null;
+const servWanneer = n => n < 0 ? `${-n} dag${n < -1 ? 'en' : ''} geleden` : n === 0 ? 'vandaag' : n === 1 ? 'morgen' : `over ${n} dagen`;
+const servTag = c => { const n = servDagen(c); return n != null && n <= 30 ? `<span class="tag serv${n < 0 ? ' laat' : ''}">Service ${esc(dfmt(c.service_datum))}</span>` : '' };
+
+// Tijdelijke, beveiligde links naar de bestanden (alleen voor ingelogde teamleden), 1 uur geldig
+const URLS = new Map();
+const urlVan = pad => { const x = URLS.get(pad); return x && x.t > Date.now() ? x.u : '' };
+async function vulUrls() {
+  const els = [...document.querySelectorAll('#main [data-pad]')], nodig = [...new Set(els.map(e => e.dataset.pad).filter(p => !urlVan(p)))];
+  if (nodig.length) {
+    const { data, error } = await sb.storage.from(BUCKET).createSignedUrls(nodig, 3600);
+    if (error) return console.warn(error);
+    (data || []).forEach(d => d.signedUrl && URLS.set(d.path, { u: d.signedUrl, t: Date.now() + 3300e3 }));
+  }
+  document.querySelectorAll('#main [data-pad]').forEach(e => { const u = urlVan(e.dataset.pad); if (!u) return; if (e.tagName === 'IMG') { if (e.getAttribute('src') !== u) e.src = u } else e.href = u });
+}
+
+function vAuto(id) {
+  const c = carById(id);
+  if (!c) return `<button class="terug" data-a="terug">Terug</button><div class="empty">${S.cars.length ? 'Deze auto staat niet (meer) in de app.' : 'Laden…'}</div>`;
+  const a = accu(c), h = hv(c), p = openJobs(S.poets, c.id), dk = S.deuk.filter(j => j.car_id === c.id);
+  const B = S.bestanden.filter(b => b.car_id === c.id).sort((x, y) => String(y.gemaakt).localeCompare(String(x.gemaakt)));
+  const per = k => B.filter(b => (SOORT[b.soort] ? b.soort : 'overig') === k);
+  const f = /^https:\/\//.test(c.foto || '') ? c.foto : '', ftop = per('foto')[0];
+  const n = servDagen(c);
+  const up = k => S.up[c.id + '|' + k] ? `<p class="note upl"><span class="spin" aria-hidden="true"></span>Bezig met uploaden (${S.up[c.id + '|' + k]})…</p>` : '';
+  const upBtn = (k, t) => `<button class="btn s g plus" data-a="upload" data-soort="${k}" data-id="${esc(c.id)}">${t}</button>`;
+  const status = [
+    a ? `<li><span class="bat" style="--lvl:${accuLvl(a)}" aria-hidden="true"></span><span><strong>12V</strong> ${esc(accuTxt(a))}${a.druppel ? '' : ` · laatst geladen ${esc(dfmt(a.start))}`}</span><a href="#accu">Naar 12V</a></li>` : c.verhuur ? '<li><span><strong>Verhuur</strong> hoeft niet geladen te worden</span></li>' : '',
+    h ? `<li><span class="bat hv" style="--lvl:${hvLvl(h)}" aria-hidden="true"></span><span><strong>Hoogvolt</strong> ${esc(hvTxt(h))}</span><a href="#hv">Naar Hoogvolt</a></li>` : '',
+    p.length ? `<li><span class="dot" style="background:var(--bij)"></span><span><strong>Poetser</strong> ${esc(PST.find(s => s[0] === p[0].status)?.[1] || '')} · ${esc(p[0].doel || 'Poetsen')}${p[0].datum ? ` · klaar vóór ${esc(dfmt(p[0].datum))}` : ''}</span><a href="#poetser">Naar Poetser</a></li>` : '',
+    dk.length ? `<li><span class="dot" style="background:#f07a1a"></span><span><strong>Restyler</strong> ${esc((dk[0].delen || []).map(deelNaam).join(', ') || dk[0].schade || 'op de lijst')}</span><a href="#uitdeuk">Naar Restyler</a></li>` : ''
+  ].filter(Boolean).join('');
+  const rij = b => `<div class="bst"><span class="bi${b.mime === 'application/pdf' || /\.pdf$/i.test(b.naam) ? ' pdf' : ''}" aria-hidden="true">${/\.pdf$/i.test(b.naam) || b.mime === 'application/pdf' ? 'PDF' : isBeeld(b) ? 'FOTO' : 'BEST'}</span>
+    <div class="bn"><a data-pad="${esc(b.pad)}" href="${esc(urlVan(b.pad) || '#auto-bestand')}" target="_blank" rel="noopener">${esc(b.naam)}</a><span class="js">${[dfmt(String(b.gemaakt).slice(0, 10)), who(b.door), mb(b.grootte)].filter(Boolean).join(' · ')}</span></div>${bMenu(b)}</div>`;
+  const lijst = (k, leeg) => { const L = per(k); return L.length ? `<div class="bl">${L.map(rij).join('')}</div>` : `<p class="note">${leeg}</p>` };
+  const fotos = per('foto');
+  return `<button class="terug" data-a="terug">${S.terug && S.terug.h !== '#voorraad' ? 'Terug' : 'Terug naar voorraad'}</button>
+  <section class="adk${c.online === false || c.verkocht ? ' off' : ''}">
+    <div class="adpic${f || ftop ? '' : ' leeg'}">${f ? `<img src="${esc(f)}" alt="">` : ftop ? `<img data-pad="${esc(ftop.pad)}" src="${esc(urlVan(ftop.pad))}" alt="">` : '<span>Geen foto</span>'}${c.verkocht ? '<span class="lbl">Verkocht</span>' : c.online === false ? '<span class="lbl">Offline</span>' : c.verhuur ? '<span class="lbl">Verhuur</span>' : ''}</div>
+    <div class="adinfo">
+      <div class="row top1"><h2>${esc(cName(c))}</h2><span class="price">${esc(eur(c.prijs))}</span></div>
+      ${c.uitvoering ? `<div class="uitv">${esc(c.uitvoering)}</div>` : ''}
+      <div class="meta">${[c.jaar, km(c.km), c.brandstof, c.transmissie, c.vermogen, c.kleur].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('')}</div>
+      <div class="row">${plate(c.kenteken, 'big')}${c.bron !== 'advertentie' ? '<span class="tag">Handmatig</span>' : ''}${servTag(c)}</div>
+      <div class="adknop"><button class="btn s" data-a="editcar" data-id="${esc(c.id)}">Bewerken</button><button class="btn s g" data-a="poets" data-id="${esc(c.id)}">Poetser</button><button class="btn s g" data-a="deuk" data-id="${esc(c.id)}">Restyler</button>${carMenu(c, a, false)}</div>
+    </div>
+  </section>
+  <div class="adgrid">
+    <section class="pnl" data-drop="prijsopgave" data-id="${esc(c.id)}"><div class="pk"><h3>Aankomende service</h3><button class="btn s g" data-a="servform" data-id="${esc(c.id)}">${c.service_datum || c.service_notitie ? 'Aanpassen' : 'Plannen'}</button></div>
+      ${c.service_datum ? `<div class="sv${n < 0 ? ' laat' : n <= 7 ? ' bijna' : ''}"><strong>${esc(new Date(c.service_datum + 'T12:00').toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</strong><span>${servWanneer(n)}</span></div>` : '<p class="note">Nog geen datum gepland.</p>'}
+      ${c.service_notitie ? `<p class="jtx">${esc(c.service_notitie)}</p>` : ''}
+      <div class="sub"><div class="lab">Prijsopgave</div>${upBtn('prijsopgave', 'Prijsopgave toevoegen')}</div>
+      ${lijst('prijsopgave', 'Nog geen prijsopgave toegevoegd.')}${up('prijsopgave')}</section>
+    <section class="pnl"><div class="pk"><h3>Notitie</h3><button class="btn s g" data-a="editcar" data-id="${esc(c.id)}">Aanpassen</button></div>
+      ${c.notitie ? `<p class="jtx">${esc(c.notitie)}</p>` : '<p class="note">Geen notitie. Bijv. waar de auto staat of waar de sleutel ligt.</p>'}
+      ${status ? `<div class="sub"><div class="lab">Status</div></div><ul class="stl">${status}</ul>` : ''}</section>
+  </div>
+  <section class="pnl" data-drop="foto" data-id="${esc(c.id)}"><div class="pk"><h3>Foto’s${fotos.length ? ` <span class="note">${fotos.length}</span>` : ''}</h3>${upBtn('foto', 'Foto toevoegen')}</div>
+    ${fotos.length ? `<div class="fg">${fotos.map(b => `<div class="ftl"><a data-pad="${esc(b.pad)}" href="${esc(urlVan(b.pad) || '#auto-bestand')}" target="_blank" rel="noopener" title="${esc(b.naam)}"><img data-pad="${esc(b.pad)}" src="${esc(urlVan(b.pad))}" alt="${esc(b.naam)}" loading="lazy" onerror="this.parentNode.classList.add('stuk')"></a>${bMenu(b)}</div>`).join('')}</div>` : '<p class="note">Nog geen eigen foto’s. Op je telefoon kun je direct een foto maken.</p>'}${up('foto')}</section>
+  <section class="pnl" data-drop="historie" data-id="${esc(c.id)}"><div class="pk"><h3>Historie</h3>${upBtn('historie', 'Historie toevoegen')}</div>
+    ${lijst('historie', 'Nog geen onderhoudshistorie. Voeg bijvoorbeeld de PDF uit het dealersysteem toe.')}${up('historie')}</section>
+  ${per('overig').length || S.up[c.id + '|overig'] ? `<section class="pnl" data-drop="overig" data-id="${esc(c.id)}"><div class="pk"><h3>Overige bestanden</h3>${upBtn('overig', 'Bestand toevoegen')}</div>${lijst('overig', '')}${up('overig')}</section>` : `<p class="note">Ander bestand, zoals een keuringsrapport? <button class="lnk" data-a="upload" data-soort="overig" data-id="${esc(c.id)}">Voeg het toe</button>. Je kunt bestanden ook op een vak slepen.</p>`}`;
+}
+const bMenu = b => `<details class="menu"><summary class="btn s g more" aria-label="Opties voor ${esc(b.naam)}" title="Meer opties">⋯</summary><div class="mn"><a data-pad="${esc(b.pad)}" href="${esc(urlVan(b.pad) || '#auto-bestand')}" target="_blank" rel="noopener">Openen</a>${Object.values(SOORT).filter(([k]) => k !== b.soort && (k !== 'foto' || isBeeld(b))).map(([k, t]) => `<button data-a="soortbestand" data-s="${k}" data-id="${esc(b.id)}">Verplaats naar ${t}</button>`).join('')}<button class="rm" data-a="delbestand" data-id="${esc(b.id)}">Verwijderen</button></div></details>`;
+
+// Link nog niet klaar (net geladen)? Eerst een beveiligde link ophalen, dan openen
+document.addEventListener('click', async e => {
+  const l = e.target.closest?.('a[data-pad]'); if (!l || urlVan(l.dataset.pad)) return;
+  e.preventDefault(); const win = window.open('', '_blank');
+  const { data } = await sb.storage.from(BUCKET).createSignedUrl(l.dataset.pad, 3600);
+  if (data?.signedUrl) { URLS.set(l.dataset.pad, { u: data.signedUrl, t: Date.now() + 3300e3 }); if (win) win.location = data.signedUrl; else location.href = data.signedUrl } else { win?.close(); toast('Bestand openen lukte niet') }
+}, true);
+// Bestanden kiezen of slepen en uploaden
+const fileIn = Object.assign(document.createElement('input'), { type: 'file', multiple: true, hidden: true });
+document.body.append(fileIn);
+function kiesBestand(carId, soort) {
+  fileIn.accept = soort === 'foto' ? 'image/*' : 'application/pdf,image/*';
+  fileIn.onchange = () => { const L = [...fileIn.files]; fileIn.value = ''; if (L.length) upload(carId, soort, L) };
+  fileIn.click();
+}
+// Foto's verkleinen (max 2560 px, JPEG) zodat ze snel laden en weinig ruimte innemen
+async function maakKlein(f) {
+  if (!/^image\/(jpeg|png|webp|heic|heif)$/.test(f.type) || f.size < 600e3) return f;
+  try {
+    const bm = await createImageBitmap(f), m = 2560, sc = Math.min(1, m / Math.max(bm.width, bm.height));
+    const cv = document.createElement('canvas'); cv.width = Math.round(bm.width * sc); cv.height = Math.round(bm.height * sc);
+    cv.getContext('2d').drawImage(bm, 0, 0, cv.width, cv.height); bm.close?.();
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .85));
+    return blob && blob.size < f.size ? new File([blob], f.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }) : f;
+  } catch { return f }
+}
+const MIME_OK = /^(image\/(jpeg|png|webp|heic|heif|gif)|application\/pdf)$/;
+async function upload(carId, soort, files) {
+  const k = carId + '|' + soort, ok = [];
+  for (const [i, f0] of files.entries()) {
+    S.up[k] = files.length > 1 ? `${i + 1} van ${files.length}` : f0.name; render();
+    const f = await maakKlein(f0), type = f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : /\.hei[cf]$/i.test(f.name) ? 'image/heic' : '');
+    if (!MIME_OK.test(type)) { toast(`${f0.name}: alleen foto’s en PDF’s`); continue }
+    if (f.size > 25e6) { toast(`${f0.name} is te groot (max. 25 MB)`); continue }
+    const ext = (f.name.match(/\.([a-z0-9]{1,5})$/i)?.[1] || (type === 'application/pdf' ? 'pdf' : 'jpg')).toLowerCase();
+    const pad = `${carId.replace(/[^\w-]/g, '_')}/${crypto.randomUUID()}.${ext}`;
+    const { error } = await sb.storage.from(BUCKET).upload(pad, f, { contentType: type, cacheControl: '3600' });
+    if (error) { console.error(error); toast('Uploaden lukte niet: ' + f0.name); continue }
+    const s = isBeeld({ mime: type, naam: f.name }) || soort !== 'foto' ? soort : 'overig';
+    if (await w(ins('bestanden', { car_id: carId, pad, naam: f0.name, soort: s, mime: type, grootte: f.size, door: me }))) ok.push(f0.name);
+    else await sb.storage.from(BUCKET).remove([pad]);
+  }
+  delete S.up[k];
+  await load('bestanden'); render();
+  if (ok.length) toast(ok.length > 1 ? `${ok.length} bestanden toegevoegd` : `${ok[0]} toegevoegd`);
+}
+async function wisBestanden(carId) {
+  const L = S.bestanden.filter(b => b.car_id === carId).map(b => b.pad);
+  if (L.length) { const { error } = await sb.storage.from(BUCKET).remove(L); if (error) console.warn(error) }
+}
+// Slepen naar een vak (computer)
+document.addEventListener('dragover', e => { const z = e.target.closest?.('[data-drop]'); if (z && e.dataTransfer?.types?.includes('Files')) { e.preventDefault(); document.querySelectorAll('.pnl.drag').forEach(x => x !== z && x.classList.remove('drag')); z.classList.add('drag') } });
+document.addEventListener('dragleave', e => { const z = e.target.closest?.('[data-drop]'); if (z && !z.contains(e.relatedTarget)) z.classList.remove('drag') });
+document.addEventListener('drop', e => { const z = e.target.closest?.('[data-drop]'); if (!z) return; e.preventDefault(); z.classList.remove('drag'); const L = [...(e.dataTransfer?.files || [])]; if (L.length) upload(z.dataset.id, z.dataset.drop, L) });
+
+function servForm(c) {
+  if (!c) return;
+  modal(`<h2>Aankomende service · ${esc(cName(c))}</h2>
+  <label class="w">Datum<input type="date" name="datum"></label>
+  <label class="w">Wat moet er gebeuren<textarea name="notitie" rows="3" placeholder="Bijv. grote beurt, distributieriem, APK, remmen voor"></textarea></label>
+  <p class="note w">De prijsopgave voeg je toe op de pagina van de auto. Is de service gedaan? Kies <strong>Verwijderen</strong>: datum en omschrijving worden dan gewist, de bestanden blijven staan.</p>`, async d => {
+    const data = { service_datum: nul(d.datum), service_notitie: nul(d.notitie.trim()) };
+    Object.assign(c, data); render();
+    if (await w(upd('cars', c.id, data), data.service_datum ? 'Service gepland op ' + dfmt(data.service_datum) : 'Opgeslagen')) { await load('cars'); render() }
+  }, c.service_datum || c.service_notitie ? async () => { Object.assign(c, { service_datum: null, service_notitie: null }); render(); if (await w(upd('cars', c.id, { service_datum: null, service_notitie: null }), 'Service gewist')) { await load('cars'); render() } } : null);
+  fv('datum', c.service_datum); fv('notitie', c.service_notitie);
+}
+
 function render() {
   if (!me) return;
-  const view = ['voorraad', 'poetser', 'uitdeuk', 'accu', 'hv'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'voorraad';
-  document.querySelectorAll('#tabs a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === view));
+  const hs = location.hash.slice(1), autoId = hs.startsWith('auto/') ? decodeURIComponent(hs.slice(5)) : null;
+  const view = autoId ? 'auto' : ['voorraad', 'poetser', 'uitdeuk', 'accu', 'hv'].includes(hs) ? hs : 'voorraad';
+  document.querySelectorAll('#tabs a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === (view === 'auto' ? 'voorraad' : view)));
   const np = S.poets.filter(j => j.status !== 'klaar').length, nd = S.deuk.length;
   $('#n1').textContent = S.cars.filter(teKoop).length; $('#n2').textContent = np; $('#n3').textContent = nd;
   const na = accuDue().length; $('#n4').textContent = na; $('#led').hidden = !S.cars.some(c => accu(c)?.laadt);
   const nh = hvLeeg().length; $('#n5').textContent = nh; $('#n5').hidden = !nh; $('#led5').hidden = !S.cars.some(c => hv(c)?.st === 'laadt');
   $('#n2').hidden = !np; $('#n3').hidden = !nd; $('#n4').hidden = !na;
   const fid = ['q', 'qa', 'qh'].includes(document.activeElement?.id) ? document.activeElement.id : '', pos = fid ? document.activeElement.selectionStart : 0;
-  $('#main').innerHTML = view === 'poetser' ? vPoets() : view === 'uitdeuk' ? vDeuk() : view === 'accu' ? vAccu() : view === 'hv' ? vHV() : vVoorraad();
+  $('#main').innerHTML = view === 'auto' ? vAuto(autoId) : view === 'poetser' ? vPoets() : view === 'uitdeuk' ? vDeuk() : view === 'accu' ? vAccu() : view === 'hv' ? vHV() : vVoorraad();
+  if (view === 'auto') vulUrls();
   if (fid) { const q = $('#' + fid); if (q) { q.focus(); q.setSelectionRange(pos, pos) } }
   const s = S.sync, nx = volgendeSync(), fmt = d => d.toLocaleString('nl-NL', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
   $('#sync').textContent = (s && s.at ? 'Website is ververst ' + fmt(new Date(s.at)) : 'Nog niet gesynct') + ' · volgende rond ' + fmt(nx);
@@ -337,7 +482,7 @@ function carForm(c) {
     const data = ad ? { kenteken: nul(d.kenteken.trim()), notitie: nul(d.notitie.trim()) } : { merk: d.merk.trim(), model: nul(d.model.trim()), uitvoering: nul(d.uitvoering.trim()), kenteken: nul(d.kenteken.trim()), jaar: nul(d.jaar.trim()), km: num(d.km), prijs: num(d.prijs), kleur: nul(d.kleur.trim()), brandstof: nul(d.brandstof), notitie: nul(d.notitie.trim()) };
     if (c) await w(upd('cars', c.id, data), 'Opgeslagen');
     else await w(ins('cars', { ...data, id: 'h-' + crypto.randomUUID(), bron: 'handmatig', online: true, door: me }), 'Auto toegevoegd');
-  }, c && (c.bron !== 'advertentie' || c.online === false) ? () => w(del('cars', c.id), 'Auto verwijderd') : null);
+  }, c && (c.bron !== 'advertentie' || c.online === false) ? async () => { await wisBestanden(c.id); if (await w(del('cars', c.id), 'Auto verwijderd') && location.hash.startsWith('#auto/')) location.hash = '#voorraad' } : null);
   if (c) ['merk', 'model', 'uitvoering', 'kenteken', 'jaar', 'km', 'prijs', 'kleur', 'brandstof', 'notitie'].forEach(k => fv(k, c[k]));
 }
 function laadForm(c) {
@@ -521,6 +666,11 @@ document.addEventListener('click', async e => {
   else if (a === 'gohv') { location.hash = '#hv' }
   else if (a === 'accunu') { dlg.open && dlg.close(); const c = carById(id); if (c) { c.accu_geladen = today(); c.accu_laden_sinds = null; render(); if (await w(upd('cars', id, { accu_geladen: today(), accu_laden_sinds: null }), 'Accu geladen ✓ volgende keer ' + dfmt(dAdd(today(), c.accu_dagen || ACCU)))) { await load('cars'); render() } } }
   else if (a === 'deukprint') printDeuk();
+  else if (a === 'terug') { if (S.terug) history.back(); else location.hash = '#voorraad' }
+  else if (a === 'servform') servForm(carById(id));
+  else if (a === 'upload') kiesBestand(id, b.dataset.soort);
+  else if (a === 'delbestand') { if (b.dataset.sure) { const x = S.bestanden.find(f => f.id === id); if (x) { const { error } = await sb.storage.from(BUCKET).remove([x.pad]); if (error) console.warn(error); if (await w(del('bestanden', id), 'Bestand verwijderd')) { await load('bestanden'); render() } } } else { b.dataset.sure = 1; b.textContent = 'Zeker weten? Klik nogmaals' } }
+  else if (a === 'soortbestand') { const x = S.bestanden.find(f => f.id === id); if (x) { x.soort = b.dataset.s; render(); if (await w(upd('bestanden', id, { soort: b.dataset.s }), 'Verplaatst naar ' + SOORT[b.dataset.s][1])) { await load('bestanden'); render() } } }
   else if (a === 'deukalles') {
     const n = S.deuk.length; if (!n) return;
     modal(`<h2>Lijst verwijderen?</h2><p class="w" style="margin:0">Weet je zeker dat je <strong>alle ${n} auto${n > 1 ? '’s' : ''}</strong> van de restylerlijst wilt halen? Dit kun je niet ongedaan maken.</p>`, async () => {
@@ -537,14 +687,22 @@ document.addEventListener('click', async e => {
   else if (a === 'install') install();
   else if (a === 'tick') { const j = coll.find(x => x.id === id); if (j) { j.status = j.status === 'klaar' ? (col === 'poets' ? 'wacht' : 'wegbrengen') : 'klaar'; render(); w(upd(col, id, { status: j.status })) } }
   else if (a === 'st') { const j = coll.find(x => x.id === id); if (j && j.status !== b.dataset.s) { j.status = b.dataset.s; render(); w(upd(col, id, { status: j.status })) } }
-  else if (a === 'hidecar') { if (b.dataset.sure) { const c = carById(id); const ok = c && c.bron !== 'advertentie' ? await w(del('cars', id), 'Auto verwijderd') : await w(upd('cars', id, { verborgen: true }), 'Auto verwijderd; komt niet terug bij de sync'); if (ok) { await load('cars'); render() } } else { b.dataset.sure = 1; b.textContent = 'Zeker weten? Klik nogmaals' } }
+  else if (a === 'hidecar') { if (b.dataset.sure) { const c = carById(id); const ok = c && c.bron !== 'advertentie' ? (await wisBestanden(id), await w(del('cars', id), 'Auto verwijderd')) : await w(upd('cars', id, { verborgen: true }), 'Auto verwijderd; komt niet terug bij de sync'); if (ok) { await load('cars'); render() } } else { b.dataset.sure = 1; b.textContent = 'Zeker weten? Klik nogmaals' } }
   else if (a === 'verkochtcar') { const c = carById(id); if (c && c.bron !== 'advertentie' && await w(upd('cars', id, { verkocht: !c.verkocht }), c.verkocht ? 'Weer te koop' : 'Gemarkeerd als verkocht')) { await load('cars'); render() } }
   else if (a === 'unhidecar') { if (await w(upd('cars', id, { verborgen: false }), 'Terug in de voorraad')) { await load('cars'); render() } }
   else if (a === 'delitem') { if (b.dataset.sure) { const t = b.dataset.t; if (await w(del(t, id), 'Verwijderd')) { await load(t); render() } } else { b.dataset.sure = 1; b.textContent = 'Zeker weten? Klik nogmaals' } }
   else if (a === 'clean') { if (b.dataset.sure) { const ok = await w(sb.from(col).delete().eq('status', 'klaar'), 'Opgeruimd'); if (ok) { await load(col); render() } } else { b.dataset.sure = 1; b.textContent = 'Klik nogmaals om te verwijderen' } }
 });
 document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; render() } else if (e.target.id === 'qa') { S.qa = e.target.value; render() } else if (e.target.id === 'qh') { S.qh = e.target.value; render() } });
-addEventListener('hashchange', render);
+// Auto openen: onthoud waar je was, zodat Terug je weer op dezelfde plek zet
+let vorigeHash = location.hash;
+addEventListener('hashchange', () => {
+  const nu = location.hash, isAuto = h => h.startsWith('#auto/');
+  document.querySelectorAll('details.menu[open]').forEach(d => d.open = false);
+  if (isAuto(nu)) { if (!isAuto(vorigeHash)) S.terug = { h: vorigeHash || '#voorraad', y: scrollY }; render(); scrollTo(0, 0) }
+  else { render(); if (S.terug && S.terug.h === nu) scrollTo(0, S.terug.y); S.terug = null }
+  vorigeHash = nu;
+});
 
 /* ---------- volgende sync (zelfde schema als .github/workflows/sync.yml: 45 6,9,12,18 * * 1-6, UTC) ---------- */
 const SYNC_UUR_UTC = [6, 9, 12, 18], SYNC_MIN = 45;
