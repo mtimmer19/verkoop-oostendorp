@@ -275,6 +275,10 @@ function hvRow(c, h) {
 
 /* ---------- auto openen: uitgebreide pagina met service, notitie en bestanden ---------- */
 const autoUrl = c => '#auto/' + encodeURIComponent(c.id);
+// Website-foto in volle grootte: de sync bewaart het kleine voorbeeld (…/_380x240_crop…/foto.jpg); het origineel staat een map hoger
+const groot = u => String(u || '').replace(/\/_\d+x\d+[^/]*\/(?=[^/]+$)/, '/');
+// Laadt de grote foto niet, dan de kleine; lukt dat ook niet, dan 'Geen foto'
+window.fotoFout = img => { const k = img.dataset.klein; if (k && img.getAttribute('src') !== k) { img.src = k; img.closest('a')?.setAttribute('href', k) } else { img.closest('.adpic')?.classList.add('leeg'); img.closest('a')?.remove() } };
 const BUCKET = 'auto-bestanden';
 // soort: [sleutel, naam, kop op de pagina]
 const SOORT = { foto: ['foto', 'Foto’s'], historie: ['historie', 'Historie'], prijsopgave: ['prijsopgave', 'Prijsopgave'], overig: ['overig', 'Overig'] };
@@ -319,7 +323,7 @@ function vAuto(id) {
   const fotos = per('foto');
   return `<button class="terug" data-a="terug">${S.terug && S.terug.h !== '#voorraad' ? 'Terug' : 'Terug naar voorraad'}</button>
   <section class="adk${c.online === false || c.verkocht ? ' off' : ''}">
-    <div class="adpic${f || ftop ? '' : ' leeg'}">${f ? `<img src="${esc(f)}" alt="">` : ftop ? `<img data-pad="${esc(ftop.pad)}" src="${esc(urlVan(ftop.pad))}" alt="">` : '<span>Geen foto</span>'}${c.verkocht ? '<span class="lbl">Verkocht</span>' : c.online === false ? '<span class="lbl">Offline</span>' : c.verhuur ? '<span class="lbl">Verhuur</span>' : ''}</div>
+    <div class="adpic${f || ftop ? '' : ' leeg'}">${f ? `<a href="${esc(groot(f))}" target="_blank" rel="noopener" title="Foto groot bekijken"><img src="${esc(groot(f))}" data-klein="${esc(f)}" alt="" referrerpolicy="no-referrer" decoding="async" onerror="fotoFout(this)"></a>` : ftop ? `<img data-pad="${esc(ftop.pad)}" src="${esc(urlVan(ftop.pad))}" alt="">` : '<span>Geen foto</span>'}${c.verkocht ? '<span class="lbl">Verkocht</span>' : c.online === false ? '<span class="lbl">Offline</span>' : c.verhuur ? '<span class="lbl">Verhuur</span>' : ''}</div>
     <div class="adinfo">
       <div class="row top1"><h2>${esc(cName(c))}</h2><span class="price">${esc(eur(c.prijs))}</span></div>
       ${c.uitvoering ? `<div class="uitv">${esc(c.uitvoering)}</div>` : ''}
