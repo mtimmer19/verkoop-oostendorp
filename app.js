@@ -277,6 +277,17 @@ function hvRow(c, h) {
 // Lijstfoto: scherpe 800 px-thumbnail uit de sync, anders het kleine voorbeeld van de website
 const klein = c => c && /^https:\/\//.test(c.thumb || '') ? c.thumb : c && /^https:\/\//.test(c.foto || '') ? c.foto : '';
 window.fotoAlt = img => { const a = img.dataset.alt; if (a && img.getAttribute('src') !== a) img.src = a };
+// Laatste prijswijziging (bijgehouden door de database sinds 17 dec 2026)
+const dLang = d => new Date(d).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' });
+function prijsWijz(c) {
+  if (c.prijs == null) return '';
+  if (c.prijs_gewijzigd && c.vorige_prijs != null) {
+    const n = Math.round((Date.now() - new Date(c.prijs_gewijzigd)) / 864e5), om = c.prijs < c.vorige_prijs ? 'verlaagd' : 'verhoogd';
+    return `<span class="pw ${om === 'verlaagd' ? 'neer' : 'op'}">Prijs ${om} op ${esc(dLang(c.prijs_gewijzigd))}${n > 0 ? ` <span class="pwd">(${n === 1 ? 'gisteren' : n + ' dagen geleden'})</span>` : ' <span class="pwd">(vandaag)</span>'}<br>was <s>${esc(eur(c.vorige_prijs))}</s> · ${c.prijs < c.vorige_prijs ? '−' : '+'}${esc(eur(Math.abs(c.prijs - c.vorige_prijs)))}</span>`;
+  }
+  const sinds = c.toegevoegd && new Date(c.toegevoegd) > new Date('2026-12-17') ? c.toegevoegd : '2026-12-17';
+  return `<span class="pw" title="Prijswijzigingen worden bijgehouden sinds 17 december 2026">Prijs niet gewijzigd sinds ${esc(dLang(sinds))}</span>`;
+}
 const autoUrl = c => '#auto/' + encodeURIComponent(c.id);
 // Website-foto in volle grootte: de sync bewaart het kleine voorbeeld (…/_380x240_crop…/foto.jpg); het origineel staat een map hoger
 const groot = u => String(u || '').replace(/\/_\d+x\d+[^/]*\/(?=[^/]+$)/, '/');
@@ -328,7 +339,7 @@ function vAuto(id) {
   <section class="autokop${c.online === false || c.verkocht ? ' off' : ''}">
     <div class="kopfoto${f || ftop ? '' : ' leeg'}">${f ? `<a href="${esc(groot(f))}" target="_blank" rel="noopener" title="Foto groot bekijken"><img src="${esc(groot(f))}" data-klein="${esc(f)}" alt="" referrerpolicy="no-referrer" decoding="async" onerror="fotoFout(this)"></a>` : ftop ? `<img data-pad="${esc(ftop.pad)}" src="${esc(urlVan(ftop.pad))}" alt="">` : '<span>Geen foto</span>'}${c.verkocht ? '<span class="lbl">Verkocht</span>' : c.online === false ? '<span class="lbl">Offline</span>' : c.verhuur ? '<span class="lbl">Verhuur</span>' : ''}</div>
     <div class="kopinfo">
-      <div class="row top1"><h2>${esc(cName(c))}</h2><span class="price">${esc(eur(c.prijs))}</span></div>
+      <div class="row top1"><h2>${esc(cName(c))}</h2><div class="prijsb"><span class="price">${esc(eur(c.prijs))}</span>${prijsWijz(c)}</div></div>
       ${c.uitvoering ? `<div class="uitv">${esc(c.uitvoering)}</div>` : ''}
       <div class="meta">${[c.jaar, km(c.km), c.brandstof, c.transmissie, c.vermogen, c.kleur].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('')}</div>
       <div class="row">${plate(c.kenteken, 'big')}${c.bron !== 'advertentie' ? '<span class="tag">Handmatig</span>' : ''}${servTag(c)}</div>
