@@ -113,6 +113,13 @@ dialog::backdrop{background:#000a}
 .f .ft{grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
 .f .ft .del{margin-right:auto;background:var(--background);color:var(--danger-link);border-color:var(--danger)}
 .f .ft .del:hover{box-shadow:none}
+.f.breed{max-height:min(86vh,900px);overflow:auto}dialog:has(.f.breed){width:min(720px,96vw)}
+.f .fs{border:0;border-top:1px solid var(--border);margin:6px 0 0;padding:16px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:14px;min-width:0}
+.f .fs legend{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:0 0 4px;float:left;width:100%;grid-column:1/-1}.f .fs legend .note{text-transform:none;letter-spacing:0;font-weight:400}
+.f .fs .lab{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-top:4px}
+.f .ink{display:flex;gap:10px;align-items:flex-end}.f .ink label{flex:1}.f .ink .btn{min-height:44px}
+.f .chk{flex-direction:row;align-items:center;gap:10px;text-transform:none;letter-spacing:0;font-weight:500;font-size:14px}.f .chk input{-webkit-appearance:checkbox;appearance:auto;width:18px;height:18px;min-height:0;padding:0;margin:0;accent-color:var(--primary)}
+@media(max-width:600px){.f .fs{grid-template-columns:1fr}.f .fs .bijb{margin-bottom:6px}}
 .radio{display:flex;gap:10px;flex-wrap:wrap}
 .radio label{flex-direction:row;align-items:center;gap:8px;border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 12px;min-height:44px}
 .radio input,.f .radio input{-webkit-appearance:radio;appearance:auto;width:18px;height:18px;min-height:0;padding:0;margin:0;flex:none;accent-color:var(--primary);cursor:pointer}.radio label{cursor:pointer;text-transform:uppercase}.radio label:has(input:checked){border-color:var(--primary);color:var(--primary)}

@@ -295,7 +295,7 @@ const groot = u => String(u || '').replace(/\/_\d+x\d+[^/]*\/(?=[^/]+$)/, '/');
 window.fotoFout = img => { const k = img.dataset.klein; if (k && img.getAttribute('src') !== k) { img.src = k; img.closest('a')?.setAttribute('href', k) } else { img.closest('.kopfoto')?.classList.add('leeg'); img.closest('a')?.remove() } };
 const BUCKET = 'auto-bestanden';
 // soort: [sleutel, naam, kop op de pagina]
-const SOORT = { foto: ['foto', 'Foto’s'], historie: ['historie', 'Historie'], prijsopgave: ['prijsopgave', 'Prijsopgave'], overig: ['overig', 'Overig'] };
+const SOORT = { foto: ['foto', 'Foto’s'], historie: ['historie', 'Historie'], prijsopgave: ['prijsopgave', 'Prijsopgave'], verkoop: ['verkoop', 'Verkoopdocumenten'], overig: ['overig', 'Overig'] };
 const isBeeld = b => /^image\//.test(b.mime || '') || /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(b.naam);
 const mb = n => !n ? '' : n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + ' kB' : (n / 1e6).toLocaleString('nl-NL', { maximumFractionDigits: 1 }) + ' MB';
 const servDagen = c => c.service_datum ? dDiff(c.service_datum, today()) : null;
@@ -356,6 +356,8 @@ function vAuto(id) {
       ${c.notitie ? `<p class="jtx">${esc(c.notitie)}</p>` : '<p class="note">Geen notitie. Bijv. waar de auto staat of waar de sleutel ligt.</p>'}
       ${status ? `<div class="sub"><div class="lab">Status</div></div><ul class="stl">${status}</ul>` : ''}</section>
   </div>
+  <section class="pnl" data-drop="verkoop" data-id="${esc(c.id)}"><div class="pk"><h3>Verkoop</h3><button class="btn s g" data-a="offerte" data-id="${esc(c.id)}">Offerte</button><button class="btn s" data-a="koopovk" data-id="${esc(c.id)}">Koopovereenkomst</button></div>
+    ${lijst('verkoop', 'Maak hier een offerte of koopovereenkomst. De gegevens van de auto komen van de site, een inruilauto zoek je op kenteken op.')}${up('verkoop')}</section>
   <section class="pnl" data-drop="foto" data-id="${esc(c.id)}"><div class="pk"><h3>Foto’s${fotos.length ? ` <span class="note">${fotos.length}</span>` : ''}</h3>${upBtn('foto', 'Foto toevoegen')}</div>
     ${fotos.length ? `<div class="fg">${fotos.map(b => `<div class="ftl"><a data-pad="${esc(b.pad)}" href="${esc(urlVan(b.pad) || '#auto-bestand')}" target="_blank" rel="noopener" title="${esc(b.naam)}"><img data-pad="${esc(b.pad)}" src="${esc(urlVan(b.pad))}" alt="${esc(b.naam)}" loading="lazy" onerror="this.parentNode.classList.add('stuk')"></a>${bMenu(b)}</div>`).join('')}</div>` : '<p class="note">Nog geen eigen foto’s. Op je telefoon kun je direct een foto maken.</p>'}${up('foto')}</section>
   <section class="pnl" data-drop="historie" data-id="${esc(c.id)}"><div class="pk"><h3>Historie</h3>${upBtn('historie', 'Historie toevoegen')}</div>
@@ -430,6 +432,204 @@ function servForm(c) {
     if (await w(upd('cars', c.id, data), data.service_datum ? 'Service gepland op ' + dfmt(data.service_datum) : 'Opgeslagen')) { await load('cars'); render() }
   }, c.service_datum || c.service_notitie ? async () => { Object.assign(c, { service_datum: null, service_notitie: null }); render(); if (await w(upd('cars', c.id, { service_datum: null, service_notitie: null }), 'Service gewist')) { await load('cars'); render() } } : null);
   fv('datum', c.service_datum); fv('notitie', c.service_notitie);
+}
+
+/* ---------- koopovereenkomst en offerte (PDF in de browser, gegevens van de site + RDW) ---------- */
+const PDFLIB = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/+esm';
+const RDW = 'https://opendata.rdw.nl/resource/';
+const kKaal = k => String(k || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+function kStreep(raw) {
+  const k = kKaal(raw), vorm = [...k].map(c => /[A-Z]/.test(c) ? 'L' : 'D').join('');
+  const P = { LLDDDD: [2, 4], DDDDLL: [2, 4], DDLLDD: [2, 4], LLDDLL: [2, 4], LLLLDD: [2, 4], DDLLLL: [2, 4], DDLLLD: [2, 5], DLLLDD: [1, 4], LLDDDL: [2, 5], LDDDLL: [1, 4], LLLDDL: [3, 5], LDDLLL: [1, 3], DLLDDD: [1, 3], DDDLLD: [3, 5] }[vorm];
+  return P ? `${k.slice(0, P[0])}-${k.slice(P[0], P[1])}-${k.slice(P[1])}` : k;
+}
+const ymd = s => s && /^\d{8}$/.test(s) ? `${s.slice(6, 8)}-${s.slice(4, 6)}-${s.slice(0, 4)}` : '';
+const vandaagNL = () => new Date().toLocaleDateString('nl-NL', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Amsterdam' }).replace(/\//g, '-');
+const bedrag = v => { const s = String(v ?? '').replace(/[€\s]/g, '').replace(/,-$/, ''); if (!s) return null; const n = Number(/,/.test(s) ? s.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '') : s); return isNaN(n) ? null : n };
+const euro2 = n => n == null ? '' : n.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const ACR = new Set(['TSI', 'TFSI', 'TDI', 'GTI', 'GTD', 'GTE', 'GTX', 'RS', 'AMG', 'CDI', 'HDI', 'TDCI', 'DSG', 'SUV', 'GT', 'TCE', 'DCI', 'BLUEHDI', 'PHEV', 'HEV', 'EV', 'XC', 'SQ', 'RSQ', 'CLA', 'GLA', 'GLC', 'GLE', 'BMW', 'MINI', 'VW', 'ID', 'CUPRA', 'SEAT']);
+const netjes = t => String(t || '').split(/\s+/).filter(Boolean).map(w => ACR.has(w) || /\d/.test(w) || w.length < 2 ? w : w[0] + w.slice(1).toLowerCase()).join(' ').replace(/\bMini\b/, 'MINI').replace(/\bCupra\b/, 'CUPRA').replace(/\bSeat\b/, 'SEAT').replace(/\bBmw\b/, 'BMW');
+// Model van een eigen auto: model + motor tot en met de pk's, bv. "A6 Avant 55TFSIe/367pk"
+function modelPk(c) {
+  const m = String(c.model || '').trim(), u = String(c.uitvoering || '').trim(), t = u.match(/^(.*?\d+\s*pk)\b/i)?.[1];
+  if (t) { const ws = m.split(' '), uw = t.split(' '); while (uw.length > 1 && ws.length && ws[ws.length - 1].toLowerCase() === uw[0].toLowerCase()) uw.shift(); return `${m} ${uw.join(' ')}`.trim() }
+  const pk = String(c.vermogen || '').match(/\d+/)?.[0];
+  return pk ? `${m}${u ? ' ' + u.split(' ')[0] : ''}/${pk}pk`.trim() : [m, u].filter(Boolean).join(' ');
+}
+async function rdw(kenteken) {
+  const k = kKaal(kenteken); if (k.length < 4) throw new Error('Vul een kenteken in');
+  const [v, b] = await Promise.all([fetch(`${RDW}m9d7-ebf2.json?kenteken=${k}`).then(r => r.json()), fetch(`${RDW}8ys7-d773.json?kenteken=${k}`).then(r => r.json()).catch(() => [])]);
+  if (!v?.length) throw new Error(`Kenteken ${kStreep(k)} niet gevonden bij de RDW`);
+  const x = v[0], kw = Math.max(0, ...b.map(f => Number(f.nettomaximumvermogen) || 0)), kwE = Math.max(0, ...b.map(f => Number(f.netto_max_vermogen_elektrisch) || 0));
+  const pk = Math.round((kw || kwE) * 1.36), cc = Number(x.cilinderinhoud) || 0;
+  const merk = netjes(x.merk), hb = netjes(String(x.handelsbenaming || '').replace(new RegExp('^' + (x.merk || '').replace(/[^\w]/g, '.') + '\\s+', 'i'), ''));
+  const motor = cc ? (cc / 1000).toFixed(1) : '';
+  return {
+    kenteken: kStreep(k), merk, model: pk ? `${hb} ${motor}/${pk}pk`.replace(/\s+\//, '/').trim() : hb,
+    kleur: x.eerste_kleur ? netjes(x.eerste_kleur) : '', datum1: ymd(x.datum_eerste_toelating), jaar: (x.datum_eerste_toelating || '').slice(0, 4),
+    brandstof: [...new Set(b.map(f => f.brandstof_omschrijving).filter(Boolean))].join(' / '), apk: ymd(x.vervaldatum_apk),
+    hybrideLet: b.length > 1
+  };
+}
+const verkoperNaam = () => { try { const n = localStorage.getItem('verkoper'); if (n) return n } catch { } return /^m\.timmer@/i.test(me) ? 'Maarten Timmer' : me.split('@')[0].split(/[._-]/).filter(Boolean).map(s => s[0].toUpperCase() + s.slice(1)).join(' ') };
+const conceptKey = id => 'doc-' + id;
+const leesConcept = id => { try { return JSON.parse(localStorage.getItem(conceptKey(id)) || '{}') } catch { return {} } };
+
+function docForm(c, soort) {
+  if (!c) return;
+  const off = soort === 'offerte', d0 = leesConcept(c.id);
+  const veld = (n, l, extra = '') => `<label>${l}<input name="${n}"${extra}></label>`;
+  modal(`<h2>${off ? 'Offerte' : 'Koopovereenkomst'} · ${esc(cName(c))}</h2>
+  <fieldset class="w fs"><legend>Klant <span class="note">(mag leeg blijven)</span></legend>
+    ${veld('k_naam', 'Naam', ' autocomplete="off"')}${veld('k_tel', 'Telefoonnummer', ' inputmode="tel"')}
+    <label class="w">Adres<input name="k_adres"></label>${veld('k_pc', 'Postcode + woonplaats')}${veld('k_mail', 'E-mailadres', ' type="email"')}</fieldset>
+  <fieldset class="w fs"><legend>Aan u verkocht</legend>
+    ${veld('merk', 'Merk')}${veld('kenteken', 'Kenteken', ' autocapitalize="characters"')}<label class="w">Model<input name="model"></label>
+    ${veld('kleur', 'Kleur')}${veld('km', 'Kilometerstand')}<label>Datum deel 1<input name="datum1" placeholder="dd-mm-jjjj"></label>
+    <label>${off ? 'Verkoopprijs' : 'Uw prijs'} (€)<input name="prijs" inputmode="decimal" placeholder="${c.prijs ? esc(euro2(c.prijs)) + ' op de site' : ''}"></label>
+    <p class="note w" id="d1hint">Datum deel 1 is de datum eerste toelating volgens de RDW. Wijkt de bouwdatum af, pas hem dan aan.</p>
+    <div class="w lab">Bijleveringen</div>
+    ${[1, 2, 3].map(i => `<label class="bijo">Omschrijving<input name="b${i}" placeholder="${i === 1 ? 'Bijv. afleverpakket' : ''}"></label><label class="bijb">Bedrag (€)<input name="b${i}p" inputmode="decimal"></label>`).join('')}</fieldset>
+  <fieldset class="w fs"><legend>Inruilauto</legend>
+    <div class="w ink"><label>Kenteken<input name="i_kenteken" placeholder="AB-123-C" autocapitalize="characters" autocomplete="off"></label><button type="button" class="btn s" id="rdwzoek">Opzoeken</button></div>
+    <p class="note w" id="rdwmsg">Vul het kenteken in en kies Opzoeken: merk, model, kleur en datum deel 1 komen van de RDW.</p>
+    ${veld('i_merk', 'Merk')}${veld('i_kleur', 'Kleur')}<label class="w">Model<input name="i_model"></label>
+    <label>Datum deel 1<input name="i_datum1" placeholder="dd-mm-jjjj"></label>${veld('i_km', 'Kilometerstand', ' inputmode="numeric"')}
+    <label>Inruilprijs (€)<input name="i_prijs" inputmode="decimal"></label>
+    <label class="w chk"><input type="checkbox" name="i_voorraad"> Inruilauto ook in de voorraad zetten</label></fieldset>
+  ${off ? `<fieldset class="w fs"><legend>Offerte</legend><label>Geldig (dagen)<input name="geldig" inputmode="numeric" value="14"></label><label class="w">Opmerking<textarea name="opm" rows="2" placeholder="Bijv. inclusief APK en grote beurt"></textarea></label></fieldset>` : ''}
+  <label>Datum<input name="datum" placeholder="dd-mm-jjjj"></label><label>Naam verkoper<input name="verkoper"></label>
+  <p class="note w">${off ? 'De offerte' : 'De koopovereenkomst'} wordt als PDF gedownload en bewaard bij deze auto onder Verkoopdocumenten.${off ? '' : ' Prijsvelden die je leeg laat, blijven leeg op het formulier.'}</p>`,
+  async d => { await maakDoc(c, soort, d) }, null, off ? 'Maak offerte' : 'Maak koopovereenkomst');
+  frm.classList.add('breed');
+  const vul = (n, v) => { const el = frm.elements[n]; if (el && v != null && v !== '') el.value = v };
+  vul('merk', c.merk); vul('model', modelPk(c)); vul('kenteken', c.kenteken ? kStreep(c.kenteken) : ''); vul('kleur', c.kleur); vul('km', c.km ? Number(c.km).toLocaleString('nl-NL') + ' km' : '');
+  if (off && c.prijs) vul('prijs', euro2(c.prijs));
+  vul('datum', vandaagNL()); vul('verkoper', verkoperNaam());
+  Object.entries(d0).forEach(([k, v]) => { if (/^(k_|i_)/.test(k) && k !== 'i_voorraad') vul(k, v) });
+  // Datum deel 1 van de eigen auto via de RDW
+  if (c.kenteken) rdw(c.kenteken).then(r => { if (!frm.elements.datum1?.value) vul('datum1', r.datum1); if (!frm.elements.kleur?.value) vul('kleur', r.kleur) }).catch(() => { const h = $('#d1hint'); if (h) h.textContent = 'Datum deel 1 kon niet bij de RDW worden opgehaald: vul hem zelf in.' });
+  else { const h = $('#d1hint'); if (h) h.textContent = 'Geen kenteken bekend: vul kenteken en datum deel 1 zelf in.' }
+  const zoek = async () => {
+    const msg = $('#rdwmsg'), b = $('#rdwzoek'); b.disabled = true; msg.textContent = 'Opzoeken bij de RDW…';
+    try {
+      const r = await rdw(frm.elements.i_kenteken.value);
+      frm.elements.i_kenteken.value = r.kenteken; ['merk', 'model', 'kleur', 'datum1'].forEach(k => frm.elements['i_' + k].value = r[k] || '');
+      msg.innerHTML = `Gevonden: <strong>${esc(r.merk)} ${esc(r.model)}</strong>${r.brandstof ? ' · ' + esc(r.brandstof) : ''}${r.apk ? ' · APK tot ' + esc(r.apk) : ''}. ${r.hybrideLet ? 'Let op: bij een hybride geeft de RDW alleen het vermogen van de motor, controleer de pk’s. ' : ''}Kilometerstand en inruilprijs vul je zelf in.`;
+      frm.elements.i_km.focus();
+    } catch (e) { msg.textContent = e.message || 'Opzoeken lukte niet' }
+    b.disabled = false;
+  };
+  $('#rdwzoek').onclick = zoek;
+  frm.elements.i_kenteken.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); zoek() } });
+  dlg.addEventListener('close', () => frm.classList.remove('breed'), { once: true });
+}
+
+const WIN = 'Â€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
+const pdfTxt = t => String(t ?? '').replace(/[−‐‑]/g, '-').replace(/[^\x20-\x7E\xA0-\xFF€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/g, '').trim();
+
+async function maakDoc(c, soort, d) {
+  const off = soort === 'offerte';
+  try { localStorage.setItem(conceptKey(c.id), JSON.stringify(Object.fromEntries(Object.entries(d).filter(([k]) => /^(k_|i_)/.test(k))))); localStorage.setItem('verkoper', d.verkoper || '') } catch { }
+  toast(off ? 'Offerte maken…' : 'Koopovereenkomst maken…');
+  try {
+    const L = await import(PDFLIB);
+    const bij = [1, 2, 3].map(i => ({ o: d['b' + i]?.trim(), p: bedrag(d['b' + i + 'p']) })).filter(b => b.o || b.p != null);
+    const prijs = bedrag(d.prijs), inruil = bedrag(d.i_prijs);
+    const sub = prijs != null ? prijs + bij.reduce((s, b) => s + (b.p || 0), 0) : null;
+    const tot = sub != null ? sub - (inruil || 0) : null;
+    const inrNaam = [d.i_merk, d.i_model].filter(Boolean).join(' ');
+    const bytes = off ? await offertePdf(L, c, d, { bij, prijs, inruil, sub, tot, inrNaam }) : await koopPdf(L, d, { bij, prijs, inruil, sub, tot });
+    const naam = `${off ? 'Offerte' : 'Koopovereenkomst'}_${(d.kenteken || cName(c)).replace(/[^\w-]+/g, '-')}_${(d.datum || vandaagNL()).replace(/[^\d-]/g, '')}.pdf`;
+    const file = new File([bytes], naam, { type: 'application/pdf' });
+    // Downloaden
+    const u = URL.createObjectURL(file), a = Object.assign(document.createElement('a'), { href: u, download: naam });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60e3);
+    // Bewaren bij de auto
+    await upload(c.id, 'verkoop', [file]);
+    // Inruilauto in de voorraad
+    if (d.i_voorraad && (d.i_merk || d.i_kenteken)) {
+      const r = { id: 'h-' + crypto.randomUUID(), bron: 'handmatig', online: true, door: me, merk: d.i_merk?.trim() || 'Inruilauto', model: nul((d.i_model || '').trim()), kenteken: nul((d.i_kenteken || '').trim()), kleur: nul((d.i_kleur || '').trim()), km: num(d.i_km), jaar: nul((d.i_datum1 || '').slice(-4)), notitie: `Inruil bij ${cName(c)}${d.k_naam ? ' (' + d.k_naam.trim() + ')' : ''}` };
+      if (await w(ins('cars', r), 'Inruilauto in de voorraad gezet')) { await load('cars'); render() }
+    }
+  } catch (e) { console.error(e); toast('Maken lukte niet: ' + (e.message || e)) }
+}
+
+async function koopPdf(L, d, p) {
+  const pdf = await L.PDFDocument.load(await (await fetch('sjablonen/koopovereenkomst.pdf')).arrayBuffer());
+  const form = pdf.getForm(), font = await pdf.embedFont(L.StandardFonts.Helvetica);
+  // Vaste letter (Helvetica 10) in alle velden; het sjabloon heeft de instelling vreemd gecodeerd
+  form.getFields().forEach(f => { try { f.acroField.setDefaultAppearance('/Helv 10 Tf 0 g') } catch { } });
+  const zet = (n, v) => { v = pdfTxt(v); if (!v) return; try { form.getTextField(n).setText(v) } catch (e) { console.warn(n, e) } };
+  zet('Naam', d.k_naam); zet('Adres', d.k_adres); zet('Postcode + woonplaats', d.k_pc); zet('Telefoonnummer', d.k_tel); zet('E-mailadres', d.k_mail); zet('Datum', d.datum);
+  zet('Merk', d.merk); zet('Model', d.model); zet('Kenteken', d.kenteken && kStreep(d.kenteken)); zet('Kleur', d.kleur); zet('Datum deel 1', d.datum1); zet('Kilometerstand', d.km);
+  p.bij.forEach((b, i) => { zet(`Bijlevering 0${i + 1}`, b.o); zet(`Prijs bijlevering 0${i + 1}`, euro2(b.p)) });
+  zet('Merk inkoop', d.i_merk); zet('Model inkoop', d.i_model); zet('Kenteken inkoop', d.i_kenteken && kStreep(d.i_kenteken)); zet('Kleur inkoop', d.i_kleur); zet('Datum deel 1 inkoop', d.i_datum1);
+  zet('Kilometerstand inkoop', d.i_km && (/km/i.test(d.i_km) ? d.i_km : (num(d.i_km)?.toLocaleString('nl-NL') ?? d.i_km) + ' km'));
+  zet('Inruilprijs', euro2(p.inruil));
+  if (p.prijs != null) {
+    zet('Uw prijs', euro2(p.prijs)); zet('Subtotaal', euro2(p.sub)); zet('Subtotaal aan u verkocht', euro2(p.sub));
+    if (p.inruil != null) zet('Subtotaal van u in te kopen', '- ' + euro2(p.inruil));
+    zet('Totaalprijs', euro2(p.tot));
+  }
+  zet('Naam van de klant', d.k_naam); zet('Naam van de verkoper', d.verkoper); zet('Datum klant', d.datum); zet('Datum verkoper', d.datum);
+  form.updateFieldAppearances(font);
+  return pdf.save();
+}
+
+async function offertePdf(L, c, d, p) {
+  const { PDFDocument, StandardFonts, rgb } = L;
+  const pdf = await PDFDocument.create(), tpl = await PDFDocument.load(await (await fetch('sjablonen/koopovereenkomst.pdf')).arrayBuffer());
+  const kop = await pdf.embedPage(tpl.getPage(0), { left: 0, bottom: 772, right: 595.276, top: 841.89 });
+  const F = await pdf.embedFont(StandardFonts.Helvetica), B = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const W = 595.276, X0 = 28.5, X1 = W - 28.5, zwart = rgb(.11, .11, .11), grijs = rgb(.55, .55, .55), lijn = rgb(.86, .86, .86), vlak = rgb(.925, .925, .925), blauw = rgb(.1, .36, .66);
+  let pg, y;
+  const nieuw = () => { pg = pdf.addPage([W, 841.89]); pg.drawPage(kop, { x: 0, y: 772 }); y = 750 };
+  const t = (s, x, yy, o = {}) => { s = pdfTxt(s); if (!s) return; const f = o.b ? B : F, size = o.s || 10; const xx = o.r ? x - f.widthOfTextAtSize(s, size) : x; pg.drawText(s, { x: xx, y: yy, size, font: f, color: o.c || zwart }) };
+  const past = (s, f, size, max) => { s = pdfTxt(s); while (s && f.widthOfTextAtSize(s, size) > max) s = s.slice(0, -2) + '…'; return s };
+  const wrap = (s, f, size, max) => { const out = []; let r = ''; for (const wd of pdfTxt(s).split(/\s+/)) { const tr = r ? r + ' ' + wd : wd; if (f.widthOfTextAtSize(tr, size) > max && r) { out.push(r); r = wd } else r = tr } if (r) out.push(r); return out };
+  const blok = (titel, h) => { if (y - h - 34 < 70) nieuw(); pg.drawRectangle({ x: X0, y: y - 28, width: X1 - X0, height: 28, color: vlak }); t(titel.toUpperCase(), 43, y - 18, { b: true, s: 8.5 }); pg.drawRectangle({ x: X0, y: y - 28 - h, width: X1 - X0, height: h, borderColor: vlak, borderWidth: 1.2 }); const top = y - 28; y = y - 28 - h - 12; return top };
+  const rij = (yy, l, v, xl = 43, xv = 208, xe = 553) => { t(l, xl, yy, { c: grijs, s: 9 }); pg.drawLine({ start: { x: xl, y: yy - 6 }, end: { x: xv - 20, y: yy - 6 }, thickness: .6, color: lijn }); t(past(v, F, 10, xe - xv), xv, yy); pg.drawLine({ start: { x: xv, y: yy - 6 }, end: { x: xe, y: yy - 6 }, thickness: .6, color: lijn }) };
+  nieuw();
+  // Titel en kenmerken
+  const nr = 'OF-' + new Date().toISOString().slice(2, 10).replace(/-/g, '') + '-' + String(Math.floor(Math.random() * 900) + 100);
+  const dt = d.datum || vandaagNL(), [dd, mm, jj] = dt.split('-').map(Number), geldig = new Date(jj || 2026, (mm || 1) - 1, (dd || 1) + (num(d.geldig) || 14)).toLocaleDateString('nl-NL', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '-');
+  t('OFFERTE', X0 - 1, y - 18, { b: true, s: 26 }); t('UW AANBOD, ZWART OP WIT', X0, y - 34, { s: 9.5 });
+  [['Offertenummer', nr], ['Datum', dt], ['Geldig tot', geldig]].forEach(([l, v], i) => { t(l, 420, y - 8 - i * 13, { c: grijs, s: 8.5 }); t(v, X1 - 13, y - 8 - i * 13, { s: 8.5, r: true }) });
+  y -= 58;
+  // Klant
+  const kl = [['Naam', d.k_naam], ['Adres', d.k_adres], ['Postcode + woonplaats', d.k_pc], ['Telefoonnummer', d.k_tel], ['E-mailadres', d.k_mail]].filter(x => x[1]?.trim());
+  if (kl.length) { const top = blok('Uw gegevens', kl.length * 21 + 14); kl.forEach(([l, v], i) => rij(top - 22 - i * 21, l, v)) }
+  // Auto met foto
+  const specs = [['Merk', d.merk], ['Model', d.model], ['Kenteken', d.kenteken && kStreep(d.kenteken)], ['Bouwjaar', c.jaar], ['Kilometerstand', d.km], ['Brandstof', c.brandstof], ['Transmissie', c.transmissie], ['Kleur', d.kleur]].filter(x => x[1]);
+  let img = null;
+  for (const u of [c.thumb, c.foto].filter(x => /^https:/.test(x || ''))) { try { const r = await fetch(u); if (r.ok) { img = await pdf.embedJpg(await r.arrayBuffer()); break } } catch { } }
+  const hA = Math.max(specs.length * 21 + 14, img ? 150 : 0), topA = blok('Aan u aangeboden', hA);
+  const xl = img ? 245 : 43, xv = img ? 340 : 208;
+  if (img) { const bw = 190, bh = bw * img.height / img.width; pg.drawImage(img, { x: 43, y: topA - 12 - Math.min(bh, hA - 24), width: bw, height: Math.min(bh, hA - 24) }) }
+  specs.forEach(([l, v], i) => rij(topA - 22 - i * 21, l, v, xl, xv));
+  // Prijs
+  const regels = [[d.model ? `${d.merk} ${d.model}` : 'Verkoopprijs', p.prijs], ...p.bij.map(b => [b.o || 'Bijlevering', b.p])];
+  const heeftInr = p.inruil != null || p.inrNaam;
+  const hP = regels.length * 21 + 14 + 30 + (heeftInr ? 21 : 0) + 44, topP = blok('Uw prijsoverzicht', hP);
+  let yy = topP - 22;
+  const prijsRij = (l, v, o = {}) => { t(past(l, o.b ? B : F, 9.5, 330), 43, yy, { c: o.c || (o.b ? zwart : grijs), s: o.b ? 9.5 : 9, b: o.b }); t('€', 446, yy, { b: true, s: 9.5 }); t(v, 553, yy, { r: true, s: 10, b: o.b }); pg.drawLine({ start: { x: 43, y: yy - 6 }, end: { x: 387, y: yy - 6 }, thickness: .6, color: lijn }); pg.drawLine({ start: { x: 446, y: yy - 6 }, end: { x: 553, y: yy - 6 }, thickness: .6, color: lijn }); yy -= 21 };
+  regels.forEach(([l, v]) => prijsRij(l, euro2(v)));
+  yy -= 4; prijsRij('Subtotaal', euro2(p.sub), { b: true });
+  if (heeftInr) prijsRij(`Inruil${p.inrNaam ? ': ' + p.inrNaam : ''}${d.i_kenteken ? ' (' + kStreep(d.i_kenteken) + ')' : ''}`, p.inruil != null ? '- ' + euro2(p.inruil) : '');
+  pg.drawRectangle({ x: X0 + 1, y: topP - hP + 1, width: X1 - X0 - 2, height: 40, color: rgb(.97, .97, .97) });
+  t('TOTAAL TE BETALEN', 43, topP - hP + 16, { b: true, s: 10 }); t('€', 446, topP - hP + 16, { b: true, s: 10 }); t(euro2(p.tot), 553, topP - hP + 16, { b: true, s: 12, r: true });
+  // Opmerking
+  if (d.opm?.trim()) { const r = wrap(d.opm, F, 9.5, 500); const top = blok('Opmerkingen', r.length * 14 + 18); r.forEach((s, i) => t(s, 43, top - 20 - i * 14, { s: 9.5 })) }
+  // Afsluiting
+  if (y < 150) nieuw();
+  t('Met vriendelijke groet,', X0, y - 12, { s: 9.5 }); t(d.verkoper || verkoperNaam(), X0, y - 27, { b: true, s: 10 }); t('Oostendorp Ommen', X0, y - 41, { s: 9.5, c: grijs });
+  pdf.getPages().forEach(pp => {
+    pp.drawText(pdfTxt(`Deze offerte is vrijblijvend en geldig tot en met ${geldig}. Prijzen zijn onder voorbehoud van tussentijdse verkoop, druk- en typefouten.`), { x: X0, y: 44, size: 7, font: F, color: grijs, maxWidth: X1 - X0 });
+    pp.drawText('Oostendorp Ommen  ·  0529 - 45 36 59  ·  oostendorpommen.nl', { x: X0, y: 30, size: 7.5, font: B, color: zwart });
+  });
+  pdf.setTitle(`Offerte ${d.merk || ''} ${d.model || ''}`.trim()); pdf.setAuthor('Oostendorp Ommen');
+  return pdf.save();
 }
 
 function render() {
@@ -686,6 +886,8 @@ document.addEventListener('click', async e => {
   else if (a === 'deukprint') printDeuk();
   else if (a === 'terug') { if (S.terug) history.back(); else location.hash = '#voorraad' }
   else if (a === 'servform') servForm(carById(id));
+  else if (a === 'koopovk') docForm(carById(id), 'koop');
+  else if (a === 'offerte') docForm(carById(id), 'offerte');
   else if (a === 'upload') kiesBestand(id, b.dataset.soort);
   else if (a === 'delbestand') { if (b.dataset.sure) { const x = S.bestanden.find(f => f.id === id); if (x) { const { error } = await sb.storage.from(BUCKET).remove([x.pad]); if (error) console.warn(error); if (await w(del('bestanden', id), 'Bestand verwijderd')) { await load('bestanden'); render() } } } else { b.dataset.sure = 1; b.textContent = 'Zeker weten? Klik nogmaals' } }
   else if (a === 'soortbestand') { const x = S.bestanden.find(f => f.id === id); if (x) { x.soort = b.dataset.s; render(); if (await w(upd('bestanden', id, { soort: b.dataset.s }), 'Verplaatst naar ' + SOORT[b.dataset.s][1])) { await load('bestanden'); render() } } }
