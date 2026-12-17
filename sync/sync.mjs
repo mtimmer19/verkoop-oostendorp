@@ -1,6 +1,7 @@
 // Verkoop Oostendorp – voorraad synchroniseren met de eigen website oostendorpommen.nl
 // Draait automatisch via GitHub Actions (.github/workflows/sync.yml).
 import { parse } from 'node-html-parser';
+import sharp from 'sharp';
 
 const SITE = 'https://oostendorpommen.nl';
 const LIJSTEN = ['/luxe-auto-kopen', '/exclusive'];
@@ -109,11 +110,52 @@ async function sb(path, opts = {}) {
   return res.status === 204 ? null : res.json().catch(() => null);
 }
 
+// Scherpe thumbnails: de website heeft alleen 380x240 (te klein) of het origineel (1920 px, te zwaar voor de lijst).
+// Daarom één keer per foto een 800 px-versie maken en in Supabase Storage (bucket 'thumbs', openbaar) zetten.
+const BUCKET = 'thumbs', TB = 800, TH = Math.round(TB * 240 / 380);
+const groot = u => String(u || '').replace(/\/_\d+x\d+[^/]*\/(?=[^/?]+(\?|$))/, '/');
+async function st(path, opts = {}) {
+  const { SUPABASE_URL, SUPABASE_SERVICE_KEY } = process.env;
+  return fetch(`${SUPABASE_URL.replace(/\/$/, '')}/storage/v1/${path}`, { ...opts, headers: {
+    apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`, ...(opts.headers || {}) } });
+}
+async function thumbs(autos) {
+  const base = process.env.SUPABASE_URL.replace(/\/$/, '') + `/storage/v1/object/public/${BUCKET}/`;
+  const r = await st(`object/list/${BUCKET}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prefix: '', limit: 10000 }) });
+  if (!r.ok) { console.warn('Thumbnails: lijst ophalen mislukt', r.status, await r.text()); return; }
+  const er = new Set((await r.json()).map(o => o.name)), nodig = new Set();
+  let gemaakt = 0;
+  for (const a of autos) {
+    if (!a.foto) continue;
+    const v = (a.foto.match(/[?&]v=(\w+)/) || [, '0'])[1], naam = `${a.id.replace(/[^\w-]/g, '_')}-${v}.jpg`;
+    nodig.add(naam);
+    if (!er.has(naam)) {
+      try {
+        let res = await fetch(groot(a.foto), { headers: UA });
+        if (!res.ok) res = await fetch(a.foto, { headers: UA });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const buf = await sharp(Buffer.from(await res.arrayBuffer())).rotate().resize(TB, TH, { fit: 'cover', position: 'centre', withoutEnlargement: true }).jpeg({ quality: 80, mozjpeg: true }).toBuffer();
+        const up = await st(`object/${BUCKET}/${naam}`, { method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'x-upsert': 'true', 'cache-control': 'max-age=31536000' }, body: buf });
+        if (!up.ok) throw new Error('upload ' + up.status + ' ' + await up.text());
+        er.add(naam); gemaakt++;
+      } catch (e) { console.warn('Thumbnail mislukt:', a.id, e.message); continue; }
+    }
+    a.thumb = base + naam;
+  }
+  // Oude versies van een foto opruimen (zelfde auto, ander versienummer)
+  const ids = new Set(autos.map(a => a.id.replace(/[^\w-]/g, '_')));
+  const oud = [...er].filter(n => !nodig.has(n) && ids.has(n.replace(/-\w+\.jpg$/, '')));
+  if (oud.length) await st(`object/${BUCKET}`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: oud }) }).catch(() => {});
+  console.log(`Thumbnails: ${gemaakt} nieuw, ${oud.length} oude opgeruimd.`);
+}
+
 async function main() {
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_KEY) throw new Error('SUPABASE_URL of SUPABASE_SERVICE_KEY ontbreekt');
   const nu = new Date().toISOString();
   const autos = await haalAlles();
   if (!autos.length) throw new Error('Geen auto’s gevonden op oostendorpommen.nl: niets aangepast (is de website veranderd?)');
+
+  try { await thumbs(autos); } catch (e) { console.warn('Thumbnails overgeslagen:', e.message); }
 
   const bestaand = await sb('cars?select=id,online&bron=eq.advertentie');
   const ids = new Set(autos.map(a => a.id));
@@ -122,7 +164,7 @@ async function main() {
   const rijen = autos.map(a => ({
     id: a.id, merk: a.merk, model: a.model, uitvoering: a.uitvoering, jaar: a.jaar, km: a.km, prijs: a.prijs,
     brandstof: a.brandstof, kleur: a.kleur ?? null, transmissie: a.transmissie ?? null, vermogen: a.vermogen ?? null,
-    url: a.url, foto: a.foto, exclusive: a.exclusive, verkocht: a.verkocht,
+    url: a.url, foto: a.foto, thumb: a.thumb ?? null, exclusive: a.exclusive, verkocht: a.verkocht,
     bron: 'advertentie', online: !a.verkocht, last_seen: nu,
   }));
   const metK = rijen.map((r, i) => ({ r, k: autos[i].kenteken })).filter(x => x.k).map(x => ({ ...x.r, kenteken: x.k }));

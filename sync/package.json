@@ -2,5 +2,5 @@
   "name": "verkoop-sync",
   "private": true,
   "type": "module",
-  "dependencies": { "node-html-parser": "6.1.13" }
+  "dependencies": { "node-html-parser": "6.1.13", "sharp": "0.34.5" }
 }

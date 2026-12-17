@@ -162,7 +162,7 @@ function vVoorraad() {
 }
 function cCard(c) {
   const p = openJobs(S.poets, c.id), d = openJobs(S.deuk, c.id), a = accu(c), h = hv(c), href = autoUrl(c);
-  const foto = /^https:\/\//.test(c.foto || '') ? `<a class="pic" href="${href}" tabindex="-1" aria-hidden="true"><img src="${esc(c.foto)}" alt="" loading="lazy">${c.verkocht ? '<span class="lbl">Verkocht</span>' : c.online === false ? '<span class="lbl">Offline</span>' : c.verhuur ? '<span class="lbl">Verhuur</span>' : ''}</a>` : '';
+  const foto = klein(c) ? `<a class="pic" href="${href}" tabindex="-1" aria-hidden="true"><img src="${esc(klein(c))}" data-alt="${esc(c.foto || '')}" onerror="fotoAlt(this)" alt="" loading="lazy">${c.verkocht ? '<span class="lbl">Verkocht</span>' : c.online === false ? '<span class="lbl">Offline</span>' : c.verhuur ? '<span class="lbl">Verhuur</span>' : ''}</a>` : '';
   const nb = S.bestanden.filter(b => b.car_id === c.id).length;
   return `<article class="car${c.online === false || c.verkocht ? ' off' : ''}">${foto}<a class="cb" href="${href}" aria-label="Open ${esc(cName(c))}">
   <div class="row top1"><h3>${esc(cName(c))}</h3><span class="price">${esc(eur(c.prijs))}</span></div>
@@ -184,7 +184,7 @@ function vPoets() {
   ${done.length ? `<details><summary>Klaar (${done.length})</summary><div class="list">${done.map(j => pJob(j)).join('')}</div><p><button class="btn s g" data-a="clean" data-c="poets">Afgevinkte opruimen</button></p></details>` : ''}`;
 }
 const jMenu = (t, id) => `<details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="edit${t}" data-id="${esc(id)}">Bewerken</button><button class="rm" data-a="delitem" data-t="${t}" data-id="${esc(id)}">Verwijderen</button></div></details>`;
-const jPic = j => { const c = carById(j.car_id), f = c && /^https:\/\//.test(c.foto || '') ? c.foto : ''; return `<div class="jp${f ? '' : ' leeg'}">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : '<span aria-hidden="true">Geen foto</span>'}${j.status === 'klaar' ? '<span class="vk" aria-hidden="true">✓</span>' : ''}</div>` };
+const jPic = j => { const c = carById(j.car_id), f = c && klein(c); return `<div class="jp${f ? '' : ' leeg'}">${f ? `<img src="${esc(f)}" data-alt="${esc(c.foto || '')}" onerror="fotoAlt(this)" alt="" loading="lazy">` : '<span aria-hidden="true">Geen foto</span>'}${j.status === 'klaar' ? '<span class="vk" aria-hidden="true">✓</span>' : ''}</div>` };
 const jHead = j => `<div class="jt">${carById(j.car_id) ? `<a class="nl" href="${autoUrl(carById(j.car_id))}">${esc(jobCar(j))}</a>` : `<span>${esc(jobCar(j))}</span>`}${plate(carById(j.car_id)?.kenteken, 'sm')}</div>`;
 function pJob(j, kleur) {
   const late = j.datum && j.status !== 'klaar' && j.datum < today();
@@ -223,7 +223,7 @@ function vAccu() {
   ${L.length || LV.length ? `<div class="list">${[LL, LR, LD, LV].filter(g => g.length).map(g => g.map(([c, a]) => a ? aRow(c, a) : vhRow(c)).join('')).join('<hr class="sep" aria-hidden="true">')}</div>` : `<div class="empty">${S.qa ? 'Geen auto gevonden.' : 'Geen auto’s in voorraad.'}</div>`}`;
 }
 function vhRow(c) {
-  const f = /^https:\/\//.test(c.foto || '') ? c.foto : '';
+  const f = klein(c);
   return `<div class="ac verhuur">
   <div class="jp${f ? '' : ' leeg'}">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : '<span aria-hidden="true">Geen foto</span>'}<span class="lbl">Verhuur</span></div>
   <div class="jb"><div class="jt"><a class="nl" href="${autoUrl(c)}">${esc(cName(c))}</a>${plate(c.kenteken, 'sm')}</div>
@@ -231,7 +231,7 @@ function vhRow(c) {
   <div class="jr"><details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="verhuur" data-id="${esc(c.id)}">Niet meer in de verhuur</button></div></details></div></div>`;
 }
 function aRow(c, a) {
-  const f = /^https:\/\//.test(c.foto || '') ? c.foto : '', cls = accuCls(a);
+  const f = klein(c), cls = accuCls(a);
   return `<div class="ac ${cls || 'ok'}">
   <div class="jp${f ? '' : ' leeg'}">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : '<span aria-hidden="true">Geen foto</span>'}</div>
   <div class="jb"><div class="jt"><a class="nl" href="${autoUrl(c)}">${esc(cName(c))}</a>${plate(c.kenteken, 'sm')}</div>
@@ -265,7 +265,7 @@ function vHV() {
   ${groepen.length ? `<div class="list">${groepen.map(g => g.map(([c, h]) => hvRow(c, h)).join('')).join('<hr class="sep" aria-hidden="true">')}</div>` : `<div class="empty">${S.qh ? 'Geen auto gevonden.' : 'Geen hybride of elektrische auto’s in voorraad.'}</div>`}`;
 }
 function hvRow(c, h) {
-  const f = /^https:\/\//.test(c.foto || '') ? c.foto : '';
+  const f = klein(c);
   return `<div class="ac ${hvCls(h)}">
   <div class="jp${f ? '' : ' leeg'}">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : '<span aria-hidden="true">Geen foto</span>'}</div>
   <div class="jb"><div class="jt"><a class="nl" href="${autoUrl(c)}">${esc(cName(c))}</a>${plate(c.kenteken, 'sm')}</div>
@@ -274,6 +274,9 @@ function hvRow(c, h) {
 }
 
 /* ---------- auto openen: uitgebreide pagina met service, notitie en bestanden ---------- */
+// Lijstfoto: scherpe 800 px-thumbnail uit de sync, anders het kleine voorbeeld van de website
+const klein = c => c && /^https:\/\//.test(c.thumb || '') ? c.thumb : c && /^https:\/\//.test(c.foto || '') ? c.foto : '';
+window.fotoAlt = img => { const a = img.dataset.alt; if (a && img.getAttribute('src') !== a) img.src = a };
 const autoUrl = c => '#auto/' + encodeURIComponent(c.id);
 // Website-foto in volle grootte: de sync bewaart het kleine voorbeeld (…/_380x240_crop…/foto.jpg); het origineel staat een map hoger
 const groot = u => String(u || '').replace(/\/_\d+x\d+[^/]*\/(?=[^/]+$)/, '/');
@@ -461,7 +464,7 @@ function initPicker(sel) {
   const show = term => {
     const t = norm(term);
     hits = t ? all.filter(c => norm([c.merk, c.model, c.uitvoering, c.kenteken, c.kleur, c.jaar].join(' ')).includes(t)) : all;
-    list.innerHTML = hits.length ? hits.map(c => { const f = /^https:\/\//.test(c.foto || '') ? c.foto : ''; return `<button type="button" role="option" data-car="${esc(c.id)}" aria-selected="${c.id === hid.value}">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : '<span class="ph"></span>'}<span class="nm"><strong>${esc(cName(c))}${isVerkocht(c) ? ' <span class="tag k">Verkocht</span>' : ''}</strong><span class="js">${esc([c.kleur, c.jaar, km(c.km)].filter(Boolean).join(' · '))}</span></span>${plate(c.kenteken, 'sm')}</button>` }).join('') : '<p class="note" style="padding:10px 12px;margin:0">Geen auto gevonden. Typ hieronder een omschrijving.</p>';
+    list.innerHTML = hits.length ? hits.map(c => { const f = klein(c); return `<button type="button" role="option" data-car="${esc(c.id)}" aria-selected="${c.id === hid.value}">${f ? `<img src="${esc(f)}" data-alt="${esc(c.foto || '')}" onerror="fotoAlt(this)" alt="" loading="lazy">` : '<span class="ph"></span>'}<span class="nm"><strong>${esc(cName(c))}${isVerkocht(c) ? ' <span class="tag k">Verkocht</span>' : ''}</strong><span class="js">${esc([c.kleur, c.jaar, km(c.km)].filter(Boolean).join(' · '))}</span></span>${plate(c.kenteken, 'sm')}</button>` }).join('') : '<p class="note" style="padding:10px 12px;margin:0">Geen auto gevonden. Typ hieronder een omschrijving.</p>';
     list.hidden = false;
   };
   q.addEventListener('input', () => { hid.value = ''; box.classList.remove('gekozen'); wisZicht(); show(q.value) });
