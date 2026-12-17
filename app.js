@@ -332,7 +332,7 @@ function vAuto(id) {
       ${c.uitvoering ? `<div class="uitv">${esc(c.uitvoering)}</div>` : ''}
       <div class="meta">${[c.jaar, km(c.km), c.brandstof, c.transmissie, c.vermogen, c.kleur].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('')}</div>
       <div class="row">${plate(c.kenteken, 'big')}${c.bron !== 'advertentie' ? '<span class="tag">Handmatig</span>' : ''}${servTag(c)}</div>
-      <div class="kopknop"><button class="btn s" data-a="editcar" data-id="${esc(c.id)}">Bewerken</button><button class="btn s g" data-a="poets" data-id="${esc(c.id)}">Poetser</button><button class="btn s g" data-a="deuk" data-id="${esc(c.id)}">Restyler</button>${carMenu(c, a, false)}</div>
+      <div class="kopknop"><button class="btn s" data-a="editcar" data-id="${esc(c.id)}">Bewerken</button><button class="btn s g" data-a="poets" data-id="${esc(c.id)}">Poetser</button><button class="btn s g" data-a="deuk" data-id="${esc(c.id)}">Restyler</button>${/^https:\/\//.test(c.url || '') ? `<a class="btn s g web" href="${esc(c.url)}" target="_blank" rel="noopener" title="Bekijk advertentie op de website" aria-label="Bekijk advertentie op de website"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></a>` : ''}${carMenu(c, a, false)}</div>
     </div>
   </section>
   <div class="autokolom">
