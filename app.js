@@ -34,7 +34,8 @@ const klok = t => new Date(t).toLocaleTimeString('nl-NL', { hour: '2-digit', min
 const dAdd = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) };
 const dDiff = (a, b) => Math.round((new Date(a + 'T12:00') - new Date(b + 'T12:00')) / 864e5);
 function accu(c) {
-  if (!c || c.online === false || c.verkocht || c.verborgen || c.verhuur) return null;
+  // Te koop of verkocht maar nog niet weg (verkocht staat nog op de site, of zelf toegevoegd en als verkocht gemarkeerd)
+  if (!c || !inVoorraad(c) || (c.verhuur && !c.verkocht)) return null;
   const start = c.accu_geladen || String(c.toegevoegd || '').slice(0, 10) || today(), n = c.accu_dagen || ACCU, due = dAdd(start, n);
   // Druppellader: accu blijft vol, telt niet af tot hij er weer af gaat
   if (c.accu_druppel) return { start, n, due: dAdd(today(), n), left: n, laadt: null, rest: 0, vol: false, druppel: c.accu_druppel };
@@ -226,7 +227,7 @@ function vhRow(c) {
   const f = klein(c);
   return `<div class="ac verhuur">
   <div class="jp${f ? '' : ' leeg'}">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : '<span aria-hidden="true">Geen foto</span>'}<span class="lbl">Verhuur</span></div>
-  <div class="jb"><div class="jt"><a class="nl" href="${autoUrl(c)}">${esc(cName(c))}</a>${plate(c.kenteken, 'sm')}</div>
+  <div class="jb"><div class="jt"><a class="nl" href="${autoUrl(c)}">${esc(cName(c))}</a>${c.verkocht ? '<span class="tag k vk">Verkocht</span>' : ''}${plate(c.kenteken, 'sm')}</div>
   <div class="ast">In de verhuur · hoeft niet geladen te worden</div></div>
   <div class="jr"><details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="verhuur" data-id="${esc(c.id)}">Niet meer in de verhuur</button></div></details></div></div>`;
 }
@@ -234,7 +235,7 @@ function aRow(c, a) {
   const f = klein(c), cls = accuCls(a);
   return `<div class="ac ${cls || 'ok'}">
   <div class="jp${f ? '' : ' leeg'}">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : '<span aria-hidden="true">Geen foto</span>'}</div>
-  <div class="jb"><div class="jt"><a class="nl" href="${autoUrl(c)}">${esc(cName(c))}</a>${plate(c.kenteken, 'sm')}</div>
+  <div class="jb"><div class="jt"><a class="nl" href="${autoUrl(c)}">${esc(cName(c))}</a>${c.verkocht ? '<span class="tag k vk">Verkocht</span>' : ''}${plate(c.kenteken, 'sm')}</div>
   <div class="ast"><span class="bat" style="--lvl:${accuLvl(a)}" aria-hidden="true"></span>${esc(accuTxt(a))}</div>
   <div class="jm">${a.druppel ? '<span>Telt pas weer af als hij van de druppellader af is</span>' : `<span>Laatst geladen <strong>${esc(dfmt(a.start))}</strong></span><span>Volgende keer <strong>${esc(dfmt(a.due))}</strong></span>`}${a.druppel ? '' : `<span>Elke ${a.n} dagen</span>`}</div></div>
   <div class="jr">${a.druppel ? '' : `<button class="btn s laad" data-a="acculaden" data-id="${esc(c.id)}" aria-pressed="${!!a.laadt}">${icoLaad}Aan het laden</button><button class="btn s vink" data-a="accunu" data-id="${esc(c.id)}" aria-label="Net opgeladen" title="Net opgeladen"></button>`}<details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="druppel" data-id="${esc(c.id)}">${a.druppel ? 'Van de druppellader gehaald' : 'Aan de druppellader'}</button>${a.druppel ? '' : `<button data-a="laadeerder" data-id="${esc(c.id)}">${a.laadt ? 'Starttijd laden aanpassen' : 'Al eerder aan de lader gezet'}</button>`}<button data-a="accu" data-id="${esc(c.id)}">Datum / interval aanpassen</button>${/^https:\/\//.test(c.url || '') ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Bekijk op website</a>` : ''}</div></details></div></div>`;
@@ -244,7 +245,7 @@ function aRow(c, a) {
 // Hoogvolt-accu: hybrides en elektrische auto's
 const isHybride = c => /hybride|elektrisch/i.test(c?.brandstof || '');
 function hv(c) {
-  if (!c || !isHybride(c) || c.online === false || c.verkocht || c.verborgen || c.verhuur) return null;
+  if (!c || !isHybride(c) || !inVoorraad(c) || (c.verhuur && !c.verkocht)) return null;
   const st = c.hv || 'leeg';
   return { st, sinds: c.hv_sinds || null };
 }
@@ -268,7 +269,7 @@ function hvRow(c, h) {
   const f = klein(c);
   return `<div class="ac ${hvCls(h)}">
   <div class="jp${f ? '' : ' leeg'}">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : '<span aria-hidden="true">Geen foto</span>'}</div>
-  <div class="jb"><div class="jt"><a class="nl" href="${autoUrl(c)}">${esc(cName(c))}</a>${plate(c.kenteken, 'sm')}</div>
+  <div class="jb"><div class="jt"><a class="nl" href="${autoUrl(c)}">${esc(cName(c))}</a>${c.verkocht ? '<span class="tag k vk">Verkocht</span>' : ''}${plate(c.kenteken, 'sm')}</div>
   <div class="ast"><span class="bat hv" style="--lvl:${hvLvl(h)}" aria-hidden="true"></span>${esc(hvTxt(h))}</div></div>
   <div class="jr"><div class="seg">${HVS.map(([k, t]) => `<button data-a="hv" data-s="${k}" data-id="${esc(c.id)}" aria-pressed="${h.st === k}">${t}</button>`).join('')}</div></div></div>`;
 }
@@ -667,7 +668,7 @@ const pickerHtml = () => `<div class="w cp"><div class="lab">Auto</div>
   <input type="hidden" name="car_id"><div class="cpl" role="listbox" hidden></div></div>`;
 function initPicker(sel) {
   const box = frm.querySelector('.cp'), q = box.querySelector('.cpq'), hid = box.querySelector('[name=car_id]'), list = box.querySelector('.cpl');
-  const all = S.cars.filter(c => inVoorraad(c) || c.id === sel).sort((a, b) => cName(a).localeCompare(cName(b)));
+  const all = S.cars.filter(c => inVoorraad(c) || (c.verkocht && !c.verborgen) || c.id === sel).sort((a, b) => cName(a).localeCompare(cName(b)));
   let hits = [];
   const x = box.querySelector('.cpx'), wisZicht = () => { x.hidden = !q.value };
   const pick = c => { hid.value = c ? c.id : ''; q.value = c ? cShort(c) : ''; box.classList.toggle('gekozen', !!c); list.hidden = true; wisZicht() };
