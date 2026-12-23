@@ -241,11 +241,18 @@ function aRow(c, a) {
   <div class="jr">${a.druppel ? '' : `<button class="btn s laad" data-a="acculaden" data-id="${esc(c.id)}" aria-pressed="${!!a.laadt}">${icoLaad}Aan het laden</button><button class="btn s vink" data-a="accunu" data-id="${esc(c.id)}" aria-label="Net opgeladen" title="Net opgeladen"></button>`}<details class="menu"><summary class="btn s g more" aria-label="Meer opties" title="Meer opties">⋯</summary><div class="mn"><button data-a="druppel" data-id="${esc(c.id)}">${a.druppel ? 'Van de druppellader gehaald' : 'Aan de druppellader'}</button>${a.druppel ? '' : `<button data-a="laadeerder" data-id="${esc(c.id)}">${a.laadt ? 'Starttijd laden aanpassen' : 'Al eerder aan de lader gezet'}</button>`}<button data-a="accu" data-id="${esc(c.id)}">Datum / interval aanpassen</button>${/^https:\/\//.test(c.url || '') ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Bekijk op website</a>` : ''}</div></details></div></div>`;
 }
 
-/* ---------- Hoogvolt-accu (hybrides en elektrisch): alleen leeg / aan het laden / vol, geen interval ---------- */
-// Hoogvolt-accu: hybrides en elektrische auto's
-const isHybride = c => /hybride|elektrisch/i.test(c?.brandstof || '');
+/* ---------- Hoogvolt-accu (plug-in hybrides en elektrisch): alleen leeg / aan het laden / vol, geen interval ---------- */
+// Alleen auto's met een stekker. De website noemt elke hybride 'Hybride', ook mild hybrides (bv. 35TFSI) die je niet kunt laden.
+// Daarom een plug-in herkennen aan model/uitvoering: eHybrid, TFSIe, PHEV, GTE, P400e, 330e, 300 de, Recharge, 4xe, iV, Volvo T6/T8…
+const PLUGIN = /plug-?\s?in|phev|e-?hybrid(?!e)|tfsi\s?e\b|\bgte\b|e-?tron|\d{2,3}\s?d?e\b|recharge|twin engine|\b4xe\b|\biv\b/i;
+const metStekker = c => {
+  const b = c?.brandstof || '', t = `${c?.model || ''} ${c?.uitvoering || ''}`;
+  if (/plug-?\s?in/i.test(b)) return true;
+  if (/hybride/i.test(b)) return PLUGIN.test(t) || (/volvo/i.test(c.merk || '') && /\bT[68]\b/.test(t));
+  return /elektrisch/i.test(b);
+};
 function hv(c) {
-  if (!c || !isHybride(c) || !inVoorraad(c) || (c.verhuur && !c.verkocht)) return null;
+  if (!c || !metStekker(c) || !inVoorraad(c) || (c.verhuur && !c.verkocht)) return null;
   const st = c.hv || 'leeg';
   return { st, sinds: c.hv_sinds || null };
 }
@@ -262,8 +269,8 @@ function vHV() {
   const groepen = ['laadt', 'leeg', 'vol'].map(k => L.filter(([, h]) => h.st === k)).filter(g => g.length);
   const nl = L.filter(([, h]) => h.st === 'leeg').length, nlaadt = L.filter(([, h]) => h.st === 'laadt').length;
   return `<div class="bar"><h2>Hoogvolt-accu</h2><div class="zk zka"><input type="search" id="qh" placeholder="Zoek merk, model, kenteken…" value="${esc(S.qh || '')}" aria-label="Zoeken"><button type="button" class="wis" data-a="wisqh" aria-label="Zoekveld leegmaken" title="Leegmaken"${S.qh ? '' : ' hidden'}></button></div></div>
-  <p class="note" style="margin:-10px 0 20px">De hybride en elektrische auto’s in voorraad (geen verhuurauto’s). ${nl ? `<strong class="late">${nl} auto${nl > 1 ? '’s' : ''} met een lege accu.</strong>` : 'Alle hoogvolt-accu’s zijn geladen of aan het laden.'}${nlaadt ? ` ${nlaadt} aan de lader.` : ''} Zet de status per auto op <strong>Leeg</strong>, <strong>Aan het laden</strong> of <strong>Vol</strong>.</p>
-  ${groepen.length ? `<div class="list">${groepen.map(g => g.map(([c, h]) => hvRow(c, h)).join('')).join('<hr class="sep" aria-hidden="true">')}</div>` : `<div class="empty">${S.qh ? 'Geen auto gevonden.' : 'Geen hybride of elektrische auto’s in voorraad.'}</div>`}`;
+  <p class="note" style="margin:-10px 0 20px">De plug-in hybrides en elektrische auto’s in voorraad (geen gewone hybrides en geen verhuurauto’s). ${nl ? `<strong class="late">${nl} auto${nl > 1 ? '’s' : ''} met een lege accu.</strong>` : 'Alle hoogvolt-accu’s zijn geladen of aan het laden.'}${nlaadt ? ` ${nlaadt} aan de lader.` : ''} Zet de status per auto op <strong>Leeg</strong>, <strong>Aan het laden</strong> of <strong>Vol</strong>.</p>
+  ${groepen.length ? `<div class="list">${groepen.map(g => g.map(([c, h]) => hvRow(c, h)).join('')).join('<hr class="sep" aria-hidden="true">')}</div>` : `<div class="empty">${S.qh ? 'Geen auto gevonden.' : 'Geen plug-in hybrides of elektrische auto’s in voorraad.'}</div>`}`;
 }
 function hvRow(c, h) {
   const f = klein(c);
@@ -696,7 +703,7 @@ function carForm(c) {
   <label class="w">Uitvoering<input name="uitvoering"${dis}></label>
   <label>Kenteken<input name="kenteken" placeholder="AB-123-C" autocapitalize="characters"></label><label>Bouwjaar<input name="jaar" inputmode="numeric"${dis}></label>
   <label>Kilometerstand<input name="km" inputmode="numeric"${dis}></label><label>Prijs (€)<input name="prijs" inputmode="numeric"${dis}></label>
-  <label>Kleur<input name="kleur"${dis}></label><label>Brandstof<select name="brandstof"${dis}>${['', 'Benzine', 'Diesel', 'Hybride', 'Elektrisch', 'LPG'].map(x => `<option>${x}</option>`).join('')}</select></label>
+  <label>Kleur<input name="kleur"${dis}></label><label>Brandstof<select name="brandstof"${dis}>${['', 'Benzine', 'Diesel', 'Hybride', 'Plug-in hybride', 'Elektrisch', 'LPG'].map(x => `<option>${x}</option>`).join('')}</select></label>
   <label class="w">Notitie<textarea name="notitie" rows="2" placeholder="Bijv. staat bij hal 2, sleutel in kluis"></textarea></label>`, async d => {
     const data = ad ? { kenteken: nul(d.kenteken.trim()), notitie: nul(d.notitie.trim()) } : { merk: d.merk.trim(), model: nul(d.model.trim()), uitvoering: nul(d.uitvoering.trim()), kenteken: nul(d.kenteken.trim()), jaar: nul(d.jaar.trim()), km: num(d.km), prijs: num(d.prijs), kleur: nul(d.kleur.trim()), brandstof: nul(d.brandstof), notitie: nul(d.notitie.trim()) };
     if (c) await w(upd('cars', c.id, data), 'Opgeslagen');
